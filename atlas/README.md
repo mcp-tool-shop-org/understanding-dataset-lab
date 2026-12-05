@@ -1,6 +1,6 @@
 # understanding-dataset-lab: how it works
 
-Mapped at 2026-11-11 from commit 88da837 by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit ee5f624 by Atlas 1.26.0.
 
 ## What this is
 
@@ -8,9 +8,9 @@ understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts t
 
 7 parts, mostly Python (23 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 3 doors; the busiest is ci, which reaches 3 parts. It deploys a site to GitHub Pages. People run udlab-gen.
 
-## What changed since 2026-11-08 (d14262f)
+## What changed since 2026-11-11 (88da837)
 
-Nothing structural changed since 2026-11-08; 1 file changed content.
+Nothing structural changed since 2026-11-11; 5 files changed content.
 
 ## What comes in
 
@@ -41,11 +41,11 @@ ci writes nothing this map can see.
 
 ## What tends to change together
 
-- **src/udlab_generator/render.py** and **tests/test_generator.py** changed together in 32 of 40 commits, and the tests part imports the src part.
-- **src/udlab_generator/keys.py** and **src/udlab_generator/world.py** changed together in 6 of 9 commits, inside the src part.
-- **src/udlab_generator/__init__.py** and **src/udlab_generator/render.py** changed together in 25 of 39 commits, inside the src part.
-- **src/udlab_generator/__init__.py** and **tests/test_generator.py** changed together in 22 of 38 commits, and the tests part imports the src part.
-- **src/udlab_generator/__init__.py** and **src/udlab_generator/cli.py** changed together in 16 of 30 commits, inside the src part.
+- **src/udlab_generator/render.py** and **tests/test_generator.py** changed together in 32 of 38 commits, and the tests part imports the src part.
+- **src/udlab_generator/__init__.py** and **src/udlab_generator/render.py** changed together in 25 of 37 commits, inside the src part.
+- **src/udlab_generator/keys.py** and **src/udlab_generator/world.py** changed together in 5 of 8 commits, inside the src part.
+- **src/udlab_generator/__init__.py** and **tests/test_generator.py** changed together in 21 of 37 commits, and the tests part imports the src part.
+- **src/udlab_generator/__init__.py** and **src/udlab_generator/cli.py** changed together in 15 of 29 commits, inside the src part.
 
 Confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
