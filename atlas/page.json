@@ -30,21 +30,23 @@
   "changes": {
     "fileCounts": {
       "added": 0,
-      "changed": 5,
+      "assigned": 0,
+      "changed": 1,
       "moved": 0,
-      "parts": 3,
-      "removed": 0
+      "parts": 1,
+      "removed": 0,
+      "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-11-11; 5 files changed content.",
+        "sentence": "Nothing structural changed since 2026-12-05; 1 file changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "88da837826e30519da8bf8fe2b47fb0d372b4c4f",
-      "generatedAt": "2026-11-11T22:50:00.448Z"
+      "commit": "ee5f624ff96a16638e38d355dcfb5556f7a619d6",
+      "generatedAt": "2026-12-05T18:39:11.435Z"
     },
     "unchanged": true
   },
@@ -52,7 +54,7 @@
     {
       "a": "src/udlab_generator/render.py",
       "b": "tests/test_generator.py",
-      "either": 38,
+      "either": 40,
       "partLabels": [
         "src",
         "tests"
@@ -65,9 +67,24 @@
       "shared": 32
     },
     {
+      "a": "src/udlab_generator/keys.py",
+      "b": "src/udlab_generator/world.py",
+      "either": 9,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 6
+    },
+    {
       "a": "src/udlab_generator/__init__.py",
       "b": "src/udlab_generator/render.py",
-      "either": 37,
+      "either": 39,
       "partLabels": [
         "src",
         "src"
@@ -80,24 +97,9 @@
       "shared": 25
     },
     {
-      "a": "src/udlab_generator/keys.py",
-      "b": "src/udlab_generator/world.py",
-      "either": 8,
-      "partLabels": [
-        "src",
-        "src"
-      ],
-      "parts": [
-        "src",
-        "src"
-      ],
-      "relation": "inside",
-      "shared": 5
-    },
-    {
       "a": "src/udlab_generator/__init__.py",
       "b": "tests/test_generator.py",
-      "either": 37,
+      "either": 38,
       "partLabels": [
         "src",
         "tests"
@@ -107,12 +109,12 @@
         "tests"
       ],
       "relation": "b-imports-a",
-      "shared": 21
+      "shared": 22
     },
     {
       "a": "src/udlab_generator/__init__.py",
       "b": "src/udlab_generator/cli.py",
-      "either": 29,
+      "either": 30,
       "partLabels": [
         "src",
         "src"
@@ -122,7 +124,7 @@
         "src"
       ],
       "relation": "inside",
-      "shared": 15
+      "shared": 16
     }
   ],
   "changesTogetherNote": [
@@ -130,7 +132,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 5 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "ee5f624ff96a16638e38d355dcfb5556f7a619d6",
+  "commit": "fd5b4df2e2f488097ebcb3ca2bd1056b7f80beb8",
   "defaultBranch": "main",
   "derived": "7 parts, mostly Python (23 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 3 doors; the busiest is ci, which reaches 3 parts. It deploys a site to GitHub Pages. People run udlab-gen.",
   "doors": [
@@ -237,9 +239,9 @@
   "duplicatesLead": null,
   "duplicatesNote": [],
   "edges": [],
-  "engine": "1.26.0",
+  "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-05T18:39:11.435Z",
+  "generatedAt": "2026-12-05T19:24:40.450Z",
   "limits": [
     "7 reads use paths built at run time and are not named here.",
     "26 writes and 56 reads go to a path their caller passes, not to this repository.",
