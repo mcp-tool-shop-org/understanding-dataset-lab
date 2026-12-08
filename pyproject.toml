@@ -14,6 +14,7 @@ dev = [
     "pytest==9.0.3",
     "pytest-cov==7.0.0",
     "pytest-xdist==3.8.0",
+    "ruff==0.16.6",
 ]
 
 [build-system]
@@ -22,6 +23,12 @@ build-backend = "uv_build"
 
 [tool.uv.workspace]
 members = ["."]
+
+[tool.ruff]
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

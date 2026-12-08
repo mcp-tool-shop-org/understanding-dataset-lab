@@ -26,6 +26,24 @@
         "collapsed": false,
         "confidence": "low",
         "importsAndCoChanges": [],
+        "importsOnly": [
+          "tests"
+        ]
+      },
+      "cohesion": null,
+      "cohesionDropped": false,
+      "confidence": "low",
+      "highWater": null,
+      "name": "fuzz",
+      "qualifyingSourceCommits": 0,
+      "rebaseline": null
+    },
+    {
+      "breakage": {
+        "coChangesOnly": [],
+        "collapsed": false,
+        "confidence": "low",
+        "importsAndCoChanges": [],
         "importsOnly": []
       },
       "cohesion": null,
@@ -94,7 +112,9 @@
         "importsAndCoChanges": [
           "tests"
         ],
-        "importsOnly": []
+        "importsOnly": [
+          "fuzz"
+        ]
       },
       "cohesion": 0.600099,
       "cohesionDropped": false,
@@ -132,14 +152,19 @@
         "path": ".gitattributes"
       },
       {
-        "commits": 2,
-        "lines": 83,
+        "commits": 3,
+        "lines": 85,
         "path": ".github/workflows/ci.yml"
       },
       {
         "commits": 1,
         "lines": 51,
         "path": ".github/workflows/pages.yml"
+      },
+      {
+        "commits": 1,
+        "lines": 57,
+        "path": ".github/workflows/scorecard.yml"
       },
       {
         "commits": 3,
@@ -227,8 +252,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 4,
-        "lines": 123,
+        "commits": 5,
+        "lines": 139,
         "path": "atlas/README.md"
       },
       {
@@ -237,18 +262,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 4,
-        "lines": 379,
+        "commits": 5,
+        "lines": 425,
         "path": "atlas/page.json"
       },
       {
-        "commits": 4,
-        "lines": 934,
+        "commits": 5,
+        "lines": 1062,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 4,
-        "lines": 11399,
+        "commits": 5,
+        "lines": 11676,
         "path": "atlas/structure.json"
       },
       {
@@ -587,9 +612,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-05T19:24:40.450Z",
+  "generatedAt": "2026-12-08T16:14:39.457Z",
   "generatedFrom": {
-    "commit": "fd5b4df2e2f488097ebcb3ca2bd1056b7f80beb8"
+    "commit": "3a655b92af3229c0c8d5090f6d4f1642423e3364"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -658,7 +683,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 22.75,
+    "appliedChangesetLimit": 24,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -667,16 +692,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-05T14:06:49-05:00",
-    "inScopeFiles": 91,
+    "headDate": "2026-12-07T09:36:35-05:00",
+    "inScopeFiles": 96,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 52,
+    "qualifyingCommits": 54,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-06-08T19:06:49.000Z",
+    "since": "2026-06-10T14:36:35.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

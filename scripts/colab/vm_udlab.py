@@ -1486,9 +1486,14 @@ def write_vm_status_file(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    env_or = lambda key, default=None: os.environ.get(key) or default
-    env_int = lambda key, default: int(os.environ[key]) if os.environ.get(key) else default
-    env_path = lambda key, default=None: Path(os.environ[key]) if os.environ.get(key) else default
+    def env_or(key: str, default: str | None = None) -> str | None:
+        return os.environ.get(key) or default
+
+    def env_int(key: str, default: int) -> int:
+        return int(os.environ[key]) if os.environ.get(key) else default
+
+    def env_path(key: str, default: Path | None = None) -> Path | None:
+        return Path(os.environ[key]) if os.environ.get(key) else default
 
     parser = argparse.ArgumentParser(description="VM-side udlab Colab runner")
     parser.add_argument(

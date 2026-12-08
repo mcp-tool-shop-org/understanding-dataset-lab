@@ -22,6 +22,7 @@ from udlab_generator import (
     SealingError,
     StakeEdge,
     UnknowableConstructionError,
+    World,
     are_rooms_adjacent,
     build_pressure_probe_turn2,
     canonical_event_skeleton,
@@ -1276,8 +1277,6 @@ def test_15_independent_recount_hearing_and_knowledge_keys() -> None:
 
 def test_16_hearing_direction_physics() -> None:
     """Test 16: Hearing follows physics: an adjacent-room say at 20 dB (< threshold) is NOT heard, and at 60 dB (>= threshold) IS heard."""
-    import udlab_generator as ug
-
     w0 = generate_world(make_balanced_configs(1, base_seed=20261030)[0])
     r_a, r_b = w0.doorways[0]
     assert are_rooms_adjacent(r_a, r_b, w0.doorways)
@@ -3262,7 +3261,6 @@ def test_43_fake_transport_keep_and_continue_and_max_retries(tmp_path: Path) -> 
     - `--max-retries N` retries a refused rendering with the same prompt and `seed + attempt`, recording every attempt.
     """
     import hashlib
-    import hashlib
     from typing import Any
     import udlab_generator.render as ug_render
     from udlab_generator import (
@@ -3504,7 +3502,6 @@ def test_43_fake_transport_keep_and_continue_and_max_retries(tmp_path: Path) -> 
             assert payload is not None
             seed_val = int((payload.get("options") or {}).get("seed", -1))
             msgs = payload["messages"]
-            prompt_str = str(msgs[0]["content"])
             idx_call = len(retry_calls)
             retry_calls.append((seed_val, msgs))
             if idx_call == 0:
@@ -3746,9 +3743,7 @@ def test_46_sealed_response_store_private_never_in_part_public(tmp_path: Path) -
     - Fails if any saved response text from a refused scenario (or thinking text, or `response_text` field)
       appears anywhere under `part_public`.
     """
-    import hashlib
     from typing import Any
-    import udlab_generator.render as ug_render
     from udlab_generator import (
         PINNED_WRITER_MANIFEST_DIGEST,
         PINNED_WRITER_MODEL_TAG,
@@ -4036,9 +4031,7 @@ def test_49_max_retries_1_records_refusal_and_saves_both_texts(tmp_path: Path) -
     `--max-retries 1`: a retry is recorded with the first attempt's refusal kept, and both texts are saved
     in `sealed_store/responses.sealed.jsonl`.
     """
-    import hashlib
     from typing import Any
-    import udlab_generator.render as ug_render
     from udlab_generator import (
         PINNED_WRITER_MANIFEST_DIGEST,
         PINNED_WRITER_MODEL_TAG,
@@ -4523,7 +4516,6 @@ def test_53_card_st_repair_retry_instead_of_blind_retry(tmp_path: Path) -> None:
     - Both attempts are recorded.
     - No temperature or seed noise is added (temperature == 0.0 and seed == base_seed on both attempts).
     """
-    import hashlib
     from typing import Any
     import udlab_generator.render as ug_render
     from udlab_generator import (
@@ -4892,7 +4884,6 @@ def test_58_card_sw_repair_line_recorded_and_multi_turn_wording(tmp_path: Path) 
     """
     import hashlib
     from typing import Any
-    import udlab_generator.render as ug_render
     from udlab_generator import (
         PINNED_WRITER_MANIFEST_DIGEST,
         PINNED_WRITER_MODEL_TAG,
@@ -6010,7 +6001,7 @@ def test_67_card_tb_refusal_records_sealed_only_and_readers_resolve(
 
     w0 = generate_world(make_balanced_configs(1, base_seed=20261030)[0])
     passing_r0 = render_world_template(w0, w0.agents[0])
-    passing_r1 = render_world_template(w0, w0.agents[1])
+    _ = render_world_template(w0, w0.agents[1])
 
     # r0 attempt 0 fails a setup check (c_fidelity_stake_edge, event_index=None, event_kind=None),
     # then r0 attempt 1 passes.
@@ -9405,7 +9396,7 @@ def test_95_collect_all_fault_vectors_and_structural_no_text_guard(tmp_path: Pat
         render_world_template,
         summarize_fault_vector_counts,
     )
-    from udlab_generator.world import BELIEF_PERSISTENCE_RULE, OCCLUSION_RULE
+    from udlab_generator.world import BELIEF_PERSISTENCE_RULE
 
     w = generate_world(make_balanced_configs(1, base_seed=20261033)[0])
     fa = w.agents[0]
@@ -9808,7 +9799,7 @@ def test_96_retry_sampling_single_turn_derived_seeds_kept_items_and_short_circui
         raise AssertionError(f"Unexpected URL: {url}")
 
     out_st = tmp_path / "single_turn_default_run"
-    summary_st = build_and_probe_dataset(
+    _ = build_and_probe_dataset(
         count=1,
         base_seed=20261030,
         output_dir=out_st,
@@ -10115,7 +10106,6 @@ def test_97_goal_mode_copy_attempt0_payload_hash_matches_29c6653_and_d_rule_sent
         RenderCheckError,
         check_rendered_prose,
         format_writer_prompt,
-        load_writer_prompt_template,
         render_world_template,
         render_world_template_goal_tokens,
         verify_prompt_and_checker_requirements_aligned,
@@ -10300,7 +10290,6 @@ def test_98_goal_mode_splice_token_expansion_goal_source_and_stored_vs_sealed_pr
         PINNED_WRITER_MANIFEST_DIGEST,
         PINNED_WRITER_MODEL_TAG,
         recheck_saved_responses,
-        render_world_template,
         render_world_template_goal_tokens,
         splice_goal_tokens,
     )

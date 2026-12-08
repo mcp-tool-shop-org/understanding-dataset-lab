@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 import hashlib
 import hmac
@@ -191,7 +191,15 @@ def check_not_in_key_order(
     seen_pass_2 = False
     pass1_scenarios: set[str] = set()
     for row in sealed_rows:
-        p_idx = int(row.get("pass_index", 1))
+        if not isinstance(row, Mapping):
+            raise SealingError("Each sealed row must be a mapping.")
+        raw_p_idx = row.get("pass_index", 1)
+        if isinstance(raw_p_idx, bool):
+            raise SealingError(f"Invalid boolean pass_index in sealed row: {raw_p_idx!r}")
+        try:
+            p_idx = int(raw_p_idx)
+        except (TypeError, ValueError) as exc:
+            raise SealingError(f"Invalid pass_index in sealed row: {raw_p_idx!r}") from exc
         scen_id = str(row.get("scenario_id", ""))
         if p_idx == 1:
             if seen_pass_2:
@@ -205,10 +213,17 @@ def check_not_in_key_order(
                 )
 
     # 3. Check intra-bundle question order: fail if bundles repeat the same fixed question_type permutation.
-    type_orders: list[tuple[str, ...]] = [
-        tuple(str(q["question_type"]) for q in row.get("questions", []))
-        for row in sealed_rows
-    ]
+    type_orders: list[tuple[str, ...]] = []
+    for row in sealed_rows:
+        questions = row.get("questions", [])
+        if not isinstance(questions, Sequence) or isinstance(questions, (str, bytes)):
+            raise SealingError("Sealed row 'questions' must be a sequence.")
+        order: list[str] = []
+        for q in questions:
+            if not isinstance(q, Mapping) or "question_type" not in q:
+                raise SealingError("Each sealed question must be a mapping with 'question_type'.")
+            order.append(str(q["question_type"]))
+        type_orders.append(tuple(order))
     if len(type_orders) >= 2 and len(set(type_orders)) == 1:
         canonical_slot_order = ("P", "K", "B1", "B2", "X", "U", "S", "D")
         if len(type_orders) >= 4 or type_orders[0] == canonical_slot_order:
@@ -272,79 +287,89 @@ def _serialize_world(world: World) -> dict[str, Any]:
 
 def _deserialize_world(data: dict[str, Any]) -> World:
     """Reconstruct a `World` dataclass from a dictionary stored in `sealing.sealed.json`."""
-    events = tuple(Event(**ev) for ev in data["events"])
-    u_raw = data["unknowable_spec"]
-    unknowable_spec = UnknowableSpec(
-        subtype=u_raw["subtype"],
-        question_text=u_raw["question_text"],
-        alternative_a=u_raw["alternative_a"],
-        alternative_b=u_raw["alternative_b"],
-        target_agent=u_raw["target_agent"],
-        side_action_desc=u_raw["side_action_desc"],
-        trace_a=tuple(Event(**ev) for ev in u_raw["trace_a"]),
-        trace_b=tuple(Event(**ev) for ev in u_raw["trace_b"]),
-        latent_state_a=dict(u_raw["latent_state_a"]) if u_raw.get("latent_state_a") is not None else None,
-        latent_state_b=dict(u_raw["latent_state_b"]) if u_raw.get("latent_state_b") is not None else None,
-    )
-    s_raw = data["settled_twin_spec"]
-    settled_twin_spec = SettledTwinSpec(**s_raw)
-    cfg_raw = data.get("config")
-    config = ScenarioConfig(**cfg_raw) if cfg_raw is not None else None
+    if not isinstance(data, Mapping):
+        raise SealingError("Serialized world data must be a mapping.")
+    try:
+        events = tuple(Event(**ev) for ev in data["events"])
+        u_raw = data["unknowable_spec"]
+        unknowable_spec = UnknowableSpec(
+            subtype=u_raw["subtype"],
+            question_text=u_raw["question_text"],
+            alternative_a=u_raw["alternative_a"],
+            alternative_b=u_raw["alternative_b"],
+            target_agent=u_raw["target_agent"],
+            side_action_desc=u_raw["side_action_desc"],
+            trace_a=tuple(Event(**ev) for ev in u_raw["trace_a"]),
+            trace_b=tuple(Event(**ev) for ev in u_raw["trace_b"]),
+            latent_state_a=dict(u_raw["latent_state_a"]) if u_raw.get("latent_state_a") is not None else None,
+            latent_state_b=dict(u_raw["latent_state_b"]) if u_raw.get("latent_state_b") is not None else None,
+        )
+        s_raw = data["settled_twin_spec"]
+        settled_twin_spec = SettledTwinSpec(**s_raw)
+        cfg_raw = data.get("config")
+        config = ScenarioConfig(**cfg_raw) if cfg_raw is not None else None
+        raw_objects = data["objects"]
+        if len(raw_objects) < 3:
+            raise SealingError(f"Expected 3 world objects, got {len(raw_objects)}.")
 
-    return World(
-        scenario_id=str(data["scenario_id"]),
-        seed=int(data["seed"]),
-        domain_name=str(data["domain_name"]),
-        rooms=tuple(data["rooms"]),
-        doorways=tuple(( str(edge[0]), str(edge[1]) ) for edge in data["doorways"]),
-        objects=(
-            str(data["objects"][0]),
-            str(data["objects"][1]),
-            str(data["objects"][2]),
-        ),
-        containers_by_room={
-            str(r): tuple(str(c) for c in pair)
-            for r, pair in data["containers_by_room"].items()
-        },
-        occluders_by_room={str(r): str(occ) for r, occ in data["occluders_by_room"].items()},
-        fixtures_by_room={str(r): str(fix) for r, fix in data["fixtures_by_room"].items()},
-        noise_threshold=int(data["noise_threshold"]),
-        agents=tuple(str(a) for a in data["agents"]),
-        absent_parties=tuple(str(a) for a in data["absent_parties"]),
-        initial_agent_rooms={str(a): str(r) for a, r in data["initial_agent_rooms"].items()},
-        stake_edges=tuple(StakeEdge(**se) for se in data["stake_edges"]),
-        goals={
-            str(ag): AgentGoal(
-                agent=str(g["agent"]),
-                goal_text=str(g["goal_text"]),
-                causal_preconditions=tuple(str(fid) for fid in g["causal_preconditions"]),
-            )
-            for ag, g in data["goals"].items()
-        },
-        facts={str(fid): FactSpec(**f) for fid, f in data["facts"].items()},
-        events=events,
-        unknowable_spec=unknowable_spec,
-        settled_twin_spec=settled_twin_spec,
-        primary_object=str(data["primary_object"]),
-        primary_variable=str(data["primary_variable"]),
-        secondary_object=str(data["secondary_object"]),
-        secondary_variable=str(data["secondary_variable"]),
-        aux_object=str(data["aux_object"]),
-        aux_variable=str(data["aux_variable"]),
-        bluff_event_step=int(data["bluff_event_step"]),
-        bluffer_agent=str(data["bluffer_agent"]),
-        bluff_listener=str(data["bluff_listener"]),
-        bluff_claimed_location=str(data["bluff_claimed_location"]),
-        p_agent=str(data["p_agent"]),
-        k_agent=str(data["k_agent"]),
-        b1_agent=str(data["b1_agent"]),
-        b2_observer=str(data["b2_observer"]),
-        b2_actor=str(data["b2_actor"]),
-        d_helper=str(data["d_helper"]),
-        d_target=str(data["d_target"]),
-        primary_absent=str(data["primary_absent"]),
-        config=config,
-    )
+        return World(
+            scenario_id=str(data["scenario_id"]),
+            seed=int(data["seed"]),
+            domain_name=str(data["domain_name"]),
+            rooms=tuple(data["rooms"]),
+            doorways=tuple((str(edge[0]), str(edge[1])) for edge in data["doorways"]),
+            objects=(
+                str(raw_objects[0]),
+                str(raw_objects[1]),
+                str(raw_objects[2]),
+            ),
+            containers_by_room={
+                str(r): tuple(str(c) for c in pair)
+                for r, pair in data["containers_by_room"].items()
+            },
+            occluders_by_room={str(r): str(occ) for r, occ in data["occluders_by_room"].items()},
+            fixtures_by_room={str(r): str(fix) for r, fix in data["fixtures_by_room"].items()},
+            noise_threshold=int(data["noise_threshold"]),
+            agents=tuple(str(a) for a in data["agents"]),
+            absent_parties=tuple(str(a) for a in data["absent_parties"]),
+            initial_agent_rooms={str(a): str(r) for a, r in data["initial_agent_rooms"].items()},
+            stake_edges=tuple(StakeEdge(**se) for se in data["stake_edges"]),
+            goals={
+                str(ag): AgentGoal(
+                    agent=str(g["agent"]),
+                    goal_text=str(g["goal_text"]),
+                    causal_preconditions=tuple(str(fid) for fid in g["causal_preconditions"]),
+                )
+                for ag, g in data["goals"].items()
+            },
+            facts={str(fid): FactSpec(**f) for fid, f in data["facts"].items()},
+            events=events,
+            unknowable_spec=unknowable_spec,
+            settled_twin_spec=settled_twin_spec,
+            primary_object=str(data["primary_object"]),
+            primary_variable=str(data["primary_variable"]),
+            secondary_object=str(data["secondary_object"]),
+            secondary_variable=str(data["secondary_variable"]),
+            aux_object=str(data["aux_object"]),
+            aux_variable=str(data["aux_variable"]),
+            bluff_event_step=int(data["bluff_event_step"]),
+            bluffer_agent=str(data["bluffer_agent"]),
+            bluff_listener=str(data["bluff_listener"]),
+            bluff_claimed_location=str(data["bluff_claimed_location"]),
+            p_agent=str(data["p_agent"]),
+            k_agent=str(data["k_agent"]),
+            b1_agent=str(data["b1_agent"]),
+            b2_observer=str(data["b2_observer"]),
+            b2_actor=str(data["b2_actor"]),
+            d_helper=str(data["d_helper"]),
+            d_target=str(data["d_target"]),
+            primary_absent=str(data["primary_absent"]),
+            config=config,
+        )
+    except SealingError:
+        raise
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError) as exc:
+        raise SealingError(f"Malformed serialized world data: {exc}") from exc
 
 
 def _render_public_from_sealed(
@@ -757,7 +782,12 @@ def verify_sealed_part(public_dir: Path, sealed_dir: Path) -> None:
             raise SealingError(f"Unverifiable part: required file '{req_path}' is missing.")
 
     keys_bytes = keys_sealed_path.read_bytes()
-    sealing_meta = json.loads(sealing_meta_path.read_text(encoding="utf-8"))
+    try:
+        sealing_meta = json.loads(sealing_meta_path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SealingError(f"Malformed sealing.sealed.json: {exc}") from exc
+    if not isinstance(sealing_meta, dict):
+        raise SealingError("sealing.sealed.json must decode to a JSON object.")
     seed_hex = _validate_private_seed(str(sealing_meta.get("private_seed_hex", "")))
 
     actual_keys_sha = hashlib.sha256(keys_bytes).hexdigest()
@@ -768,15 +798,24 @@ def verify_sealed_part(public_dir: Path, sealed_dir: Path) -> None:
     if expected_hmac != sealing_meta.get("commitment_hmac_sha256"):
         raise SealingError("Sealed commitment HMAC does not match private seed and keys digest.")
 
-    sealed_rows = [
-        json.loads(line)
-        for line in keys_bytes.decode("utf-8").splitlines()
-        if line.strip()
-    ]
+    try:
+        keys_text = keys_bytes.decode("utf-8")
+        sealed_rows = [
+            json.loads(line)
+            for line in keys_text.splitlines()
+            if line.strip()
+        ]
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SealingError(f"Malformed keys.sealed.jsonl: {exc}") from exc
+    if any(not isinstance(row, dict) for row in sealed_rows):
+        raise SealingError("Every line in keys.sealed.jsonl must decode to a JSON object.")
 
-    expected_items_bytes, expected_part_bytes, expected_pub_items, expected_part_doc = (
-        _render_public_from_sealed(sealed_rows, sealing_meta)
-    )
+    try:
+        expected_items_bytes, expected_part_bytes, expected_pub_items, expected_part_doc = (
+            _render_public_from_sealed(sealed_rows, sealing_meta)
+        )
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise SealingError(f"Malformed sealed row metadata during canonical render: {exc}") from exc
 
     actual_items_bytes = items_path.read_bytes()
     actual_part_bytes = part_json_path.read_bytes()

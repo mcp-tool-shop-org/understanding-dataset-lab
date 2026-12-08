@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import replace
 import inspect
 import json
 import logging
@@ -36,10 +35,8 @@ from udlab_generator.rewrite import (
     REWRITE_THINK,
     SAY_REWRITE_TARGET_FORMS,
     SAY_SHAPE_DESCRIPTIONS,
-    RewriteCallResult,
     RewriteEventRecord,
     build_rewrite_messages,
-    call_rewrite,
     check_rewrite_guards,
     compute_say_rewrite_bookkeeping,
     has_rewrite_tag_echo,
@@ -52,7 +49,6 @@ from udlab_generator.shape_templates import (
     check_splice_keep,
     render_event_sentence,
     splice_event_sentence_at_index,
-    swap_all_move_see,
     swap_all_say,
 )
 from udlab_generator.world import (

@@ -21,8 +21,6 @@ from udlab_generator.cli import (
 from udlab_generator.diversity import count_template_diversity
 from udlab_generator.render import (
     ACCEPTED_FORMS_LINE_TEXT,
-    BELIEF_PERSISTENCE_RULE,
-    DEFAULT_WRITER_MODEL_PIN,
     SHAPE_PLAN_ALL_ASSIGNED_FORMS,
     SHAPE_PLAN_BLOCK_SIZE,
     SHAPE_PLAN_DESIGN_CHOICES,
@@ -37,7 +35,6 @@ from udlab_generator.render import (
     _TAG_ECHO_RE,
     _has_tag_echo,
     LlamaTokenizeCounter,
-    MockWriter,
     RenderCheckError,
     check_prose_no_markers,
     check_rendered_prose,
@@ -391,7 +388,8 @@ def test_per_row_shape_tags_and_token_parity() -> None:
                 assert r_asg["shape_tag"] == r_wld["shape_tag"]
 
     # In-process token counter coverage (always runs in CI) plus mismatch refusal checks
-    inproc_counter = lambda text: len(text.split())
+    def inproc_counter(text: str) -> int:
+        return len(text.split())
     inproc_tag_rows = verify_shape_plan_tag_pairs_token_parity(inproc_counter)
     assert len(inproc_tag_rows) == 14
     assert all(r["equal"] is True for r in inproc_tag_rows)
@@ -414,7 +412,9 @@ def test_per_row_shape_tags_and_token_parity() -> None:
     assert inproc_prompt_parity["equal"] is True
 
     call_seq = iter(range(1, 100))
-    skewed_counter = lambda _text: next(call_seq)
+
+    def skewed_counter(_text: str) -> int:
+        return next(call_seq)
     with pytest.raises(ValueError, match="STOPPED: tag pair"):
         verify_shape_plan_tag_pairs_token_parity(skewed_counter)
     with pytest.raises(ValueError, match="STOPPED: JSON context"):

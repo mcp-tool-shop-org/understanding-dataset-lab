@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
@@ -25,7 +24,6 @@ from udlab_generator import (
     render_world_template,
     render_world_template_goal_tokens,
     render_writer_prompt_constraints,
-    run_paired_seed_bank,
     verify_prompt_and_checker_requirements_aligned,
     world_from_scenario_seed,
 )
@@ -274,12 +272,7 @@ def test_03_table_coverage_every_367f11a_fragment_present_per_event_kind(monkeyp
     fragment fails the coverage check."""
     from udlab_generator.render import (
         BLOCKING_PHRASES,
-        CONTAINER_BAY_STATION,
-        FAR_SIDE_ALCOVE_STATION,
         OCCLUDED_SEE_BLOCKED_PHRASES,
-        OCCLUDED_SEE_COULD_NOT_SEE,
-        OCCLUDER_MANIPULATION_VERBS,
-        SIGHTING_VERBS,
         STATION_CHANGE_EVENT_KIND,
         STATION_CHANGE_PERSON_VERBS,
         _ACTION_VERBS_BY_KIND,
@@ -294,7 +287,7 @@ def test_03_table_coverage_every_367f11a_fragment_present_per_event_kind(monkeyp
     )
 
     example_step, example_return = format_station_change_examples()
-    occ_see_example = format_occluded_see_example()
+    _ = format_occluded_see_example()
 
     # Table mapping each 367f11a line-layout sub-clause for that kind -> (line_sub_clause, table_row_fragment):
     coverage_map_by_kind: dict[str, tuple[tuple[str, str], ...]] = {

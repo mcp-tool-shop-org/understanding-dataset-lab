@@ -8,7 +8,9 @@
   "breaks": [
     {
       "doors": 2,
-      "importedBy": [],
+      "importedBy": [
+        "fuzz"
+      ],
       "importedByTests": [
         "tests"
       ],
@@ -23,32 +25,89 @@
         "tests"
       ],
       "kind": "part",
+      "name": "fuzz",
+      "partLabel": "fuzz"
+    },
+    {
+      "doors": 1,
+      "importedBy": [],
+      "importedByTests": [
+        "tests"
+      ],
+      "kind": "part",
       "name": "scripts",
       "partLabel": "scripts"
     }
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 5,
       "assigned": 0,
-      "changed": 1,
+      "changed": 19,
       "moved": 0,
-      "parts": 1,
+      "parts": 6,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "import-added",
+        "sentence": "fuzz now imports src.",
+        "subjects": [
+          "fuzz",
+          "src"
+        ]
+      },
+      {
+        "kind": "import-added",
+        "sentence": "tests now imports fuzz.",
+        "subjects": [
+          "tests",
+          "fuzz"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "ci's push trigger now also names `fuzz/**`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "ci now also checks fuzz/, scripts/ and src/.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "fuzz/",
+          "scripts/",
+          "src/"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`7 3 * * 4`), Thursday at 03:07 UTC; or by hand. It runs no file this map can see.",
+        "subjects": [
+          ".github/workflows/scorecard.yml"
+        ]
+      },
+      {
+        "kind": "part",
+        "sentence": "fuzz is a new part, drawn from `fuzz/**`.",
+        "subjects": [
+          "fuzz"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-05; 1 file changed content.",
+        "sentence": "5 files added and 19 changed content, across 6 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "ee5f624ff96a16638e38d355dcfb5556f7a619d6",
-      "generatedAt": "2026-12-05T18:39:11.435Z"
+      "commit": "fd5b4df2e2f488097ebcb3ca2bd1056b7f80beb8",
+      "generatedAt": "2026-12-05T19:24:40.450Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [
     {
@@ -132,13 +191,17 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 5 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "fd5b4df2e2f488097ebcb3ca2bd1056b7f80beb8",
+  "commit": "3a655b92af3229c0c8d5090f6d4f1642423e3364",
   "defaultBranch": "main",
-  "derived": "7 parts, mostly Python (23 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 3 doors; the busiest is ci, which reaches 3 parts. It deploys a site to GitHub Pages. People run udlab-gen.",
+  "derived": "8 parts, mostly Python (25 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 4 doors; the busiest is ci, which reaches 4 parts. It deploys a site to GitHub Pages. People run udlab-gen.",
   "doors": [
     {
-      "checks": [],
-      "checksCount": 0,
+      "checks": [
+        "fuzz/",
+        "scripts/",
+        "src/"
+      ],
+      "checksCount": 3,
       "checksMore": 0,
       "file": ".github/workflows/ci.yml",
       "id": ".github/workflows/ci.yml",
@@ -147,19 +210,24 @@
       "pushes": false,
       "reach": [
         {
-          "boundary": "tests",
+          "boundary": "fuzz",
           "depth": 0,
-          "files": 11
+          "files": 1
         },
         {
           "boundary": "scripts",
-          "depth": 1,
+          "depth": 0,
           "files": 1
         },
         {
           "boundary": "src",
-          "depth": 1,
+          "depth": 0,
           "files": 11
+        },
+        {
+          "boundary": "tests",
+          "depth": 0,
+          "files": 12
         }
       ],
       "runs": [
@@ -173,7 +241,7 @@
       "stages": [],
       "triggers": [
         "on a pull request",
-        "on a push to main touching 10 paths",
+        "on a push to main touching 11 paths",
         "or by hand"
       ]
     },
@@ -212,6 +280,29 @@
       "checks": [],
       "checksCount": 0,
       "checksMore": 0,
+      "file": ".github/workflows/scorecard.yml",
+      "id": ".github/workflows/scorecard.yml",
+      "landings": [],
+      "name": "OpenSSF Scorecard",
+      "pushes": false,
+      "reach": [],
+      "runs": [],
+      "runsCount": 0,
+      "runsMore": 0,
+      "sends": [
+        "uploads a SARIF report to code scanning"
+      ],
+      "stages": [],
+      "triggers": [
+        "on a `branch_protection_rule` event",
+        "on a schedule (`7 3 * * 4`), Thursday at 03:07 UTC",
+        "or by hand"
+      ]
+    },
+    {
+      "checks": [],
+      "checksCount": 0,
+      "checksMore": 0,
       "file": "pyproject.toml",
       "id": "pyproject.toml#udlab-gen",
       "kind": "command",
@@ -238,19 +329,26 @@
   "duplicates": [],
   "duplicatesLead": null,
   "duplicatesNote": [],
-  "edges": [],
+  "edges": [
+    {
+      "from": "fuzz",
+      "fromTests": false,
+      "to": "src"
+    }
+  ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-05T19:24:40.450Z",
+  "generatedAt": "2026-12-08T16:14:39.457Z",
   "limits": [
     "7 reads use paths built at run time and are not named here.",
-    "26 writes and 56 reads go to a path their caller passes, not to this repository.",
+    "26 writes and 59 reads go to a path their caller passes, not to this repository.",
     "5 reads go to the directory the command is run in, not to this repository.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
   "partLabels": {
     ".github": ".github",
+    "fuzz": "fuzz",
     "prompts": "prompts",
     "root": "the repository root",
     "scripts": "scripts",
@@ -258,7 +356,7 @@
     "src": "src",
     "tests": "tests"
   },
-  "parts": 7,
+  "parts": 8,
   "readers": [],
   "repo": "mcp-tool-shop-org/understanding-dataset-lab",
   "sequences": [],
@@ -278,13 +376,13 @@
     "src/udlab_generator/world.py",
     "src/udlab_generator/keys.py"
   ],
-  "startReason": "This path follows udlab-gen (a command people run) from its entry, since ci runs only tests.",
+  "startReason": "This path follows udlab-gen (a command people run) from its entry, since ci runs only tests and checks.",
   "summary": "understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts them into prose with a local writer model, checks every rendering against the plan, and seals the code-made answer keys with a private seed.",
   "summaryFrom": "person",
-  "testFiles": 28,
+  "testFiles": 29,
   "testedBy": {
     "scripts": 1,
-    "src": 9
+    "src": 10
   },
   "testedCodeParts": 2,
   "unnamedWrites": 0,

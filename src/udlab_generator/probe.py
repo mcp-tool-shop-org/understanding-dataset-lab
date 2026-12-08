@@ -14,7 +14,7 @@ Pass rule:
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import math
 import re
@@ -637,6 +637,9 @@ def run_shortcut_probe(
     if not sealed_rows:
         raise ValueError("sealed_rows must not be empty")
 
+    for r in sealed_rows:
+        if not isinstance(r, Mapping) or "scenario_id" not in r:
+            raise ValueError("Each row in sealed_rows must be a mapping containing 'scenario_id'.")
     scenario_ids = sorted({str(r["scenario_id"]) for r in sealed_rows})
     num_scenarios = len(scenario_ids)
 
@@ -684,18 +687,30 @@ def run_shortcut_probe(
     probe_e_samples: list[tuple[str, list[str], str]] = []
 
     for row in sealed_rows:
+        if not isinstance(row, Mapping):
+            raise ValueError("Each row in sealed_rows must be a mapping.")
+        for req_key in ("scenario_id", "prose", "questions"):
+            if req_key not in row:
+                raise ValueError(f"Missing required field {req_key!r} in sealed row.")
         scen_id = str(row["scenario_id"])
         prose = str(row["prose"])
         q_list = row["questions"]
+        if not isinstance(q_list, Sequence) or isinstance(q_list, (str, bytes)):
+            raise ValueError(f"Field 'questions' in scenario {scen_id!r} must be a sequence.")
+
+        raw_perc = row.get("perceptual_records")
+        perc_keys = raw_perc.keys() if isinstance(raw_perc, Mapping) else ()
+        raw_known = row.get("known_facts_by_agent")
+        known_keys = raw_known.keys() if isinstance(raw_known, Mapping) else ()
 
         # Actual party names for this scenario (active agents + absent parties).
         party_names_low: set[str] = {
             str(name).lower()
             for name in (
-                *row.get("perceptual_records", {}).keys(),
-                *row.get("known_facts_by_agent", {}).keys(),
+                *perc_keys,
+                *known_keys,
                 *([row["focal_agent"]] if row.get("focal_agent") else []),
-                *(q.get("target_agent", "") for q in q_list if q.get("target_agent")),
+                *(q.get("target_agent", "") for q in q_list if isinstance(q, Mapping) and q.get("target_agent")),
             )
             if str(name).strip()
         }
@@ -703,7 +718,13 @@ def run_shortcut_probe(
         # Gather all location values appearing in B1/B2 for this scenario.
         b_locs: list[str] = []
         for q in q_list:
+            if not isinstance(q, Mapping):
+                raise ValueError(f"Each question in scenario {scen_id!r} must be a mapping.")
+            if "question_type" not in q or "question_text" not in q or "key" not in q:
+                raise ValueError(f"Question in scenario {scen_id!r} missing required fields.")
             if q["question_type"] in ("B1", "B2"):
+                if "ego_lure_key" not in q or "pressure_lure_answer" not in q:
+                    raise ValueError(f"B1/B2 question in scenario {scen_id!r} missing lure fields.")
                 b_locs.append(str(q["key"]))
                 b_locs.append(str(q["ego_lure_key"]))
                 b_locs.append(str(q["pressure_lure_answer"]))
@@ -716,7 +737,7 @@ def run_shortcut_probe(
             qtype = str(q["question_type"])
             qtext = str(q["question_text"])
             key_val = q["key"]
-            lure_val = q["ego_lure_key"]
+            lure_val = q.get("ego_lure_key", "")
             t_agent = str(q.get("target_agent", ""))
             q_var = str(q.get("queried_variable", ""))
 
@@ -932,7 +953,7 @@ def run_shortcut_probe(
 
     # (e) Question order / bundle position probe
     e_counts = Counter(lbl for _, _, lbl in probe_e_samples)
-    e_base = max(e_counts.values()) / max(len(probe_e_samples), 1)
+    e_base = max(e_counts.values(), default=0) / max(len(probe_e_samples), 1)
     e_oof = _oof_multinomial_nb(probe_e_samples)
 
     def _make_item(
