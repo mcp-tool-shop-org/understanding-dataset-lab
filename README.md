@@ -18,6 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
   <a href="https://mcp-tool-shop-org.github.io/understanding-dataset-lab/"><img src="https://img.shields.io/badge/docs-landing_page-blue" alt="Landing page"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/mcp-tool-shop-org/understanding-dataset-lab"><img src="https://api.scorecard.dev/projects/github.com/mcp-tool-shop-org/understanding-dataset-lab/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/17782"><img src="https://www.bestpractices.dev/projects/17782/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
 > **Prototype.** udlab is open research in progress. The method and the code are here to read and run. Its results
