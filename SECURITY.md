@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Report a vulnerability privately through GitHub's security advisories on this repository, or by email to
+Report a vulnerability privately through [GitHub Security Advisories](https://github.com/mcp-tool-shop-org/understanding-dataset-lab/security/advisories/new) on this repository, or by email to
 `64996768+mcp-tool-shop@users.noreply.github.com`. Please do not open a public issue for a security vulnerability.
 
 We aim to acknowledge a report within 48 hours, assess its impact within 7 days, and ship a fix within 30 days.

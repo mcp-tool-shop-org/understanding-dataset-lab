@@ -28,7 +28,7 @@ import socket
 import subprocess
 import sys
 import time
-from typing import Any, Literal, NoReturn
+from typing import Any, Literal
 from urllib.parse import urlparse
 import urllib.error
 import urllib.request
@@ -40,7 +40,6 @@ from udlab_generator.world import (
     CONTAINER_BAY_STATION,
     DOMAINS,
     FAR_SIDE_ALCOVE_STATION,
-    OCCLUSION_RULE,
     Event,
     StakeEdge,
     World,
@@ -8476,7 +8475,7 @@ def parse_ollama_modelfile_parameters(raw_parameters: object) -> dict[str, objec
 def query_ollama_model_parameters(
     *,
     base_url: str,
-    ollama_tag: str = PINNED_WRITER_MODEL_PIN_TAG if "PINNED_WRITER_MODEL_PIN_TAG" in globals() else PINNED_WRITER_MODEL_TAG,
+    ollama_tag: str = globals().get("PINNED_WRITER_MODEL_PIN_TAG", PINNED_WRITER_MODEL_TAG),
     http_transport: OllamaHttpTransport = default_ollama_http_transport,
 ) -> dict[str, object]:
     """Query `POST <base_url>/api/show` for `ollama_tag` and return parsed Modelfile parameters."""
@@ -12052,7 +12051,10 @@ def mcnemar_exact_p_value(b: int, c: int) -> float:
 def _load_seed_bank_seeds(seed_bank: Path | Sequence[int]) -> list[int]:
     """Load a list of integer scenario seeds from a JSON file path or sequence."""
     if isinstance(seed_bank, Path):
-        raw = json.loads(seed_bank.read_text(encoding="utf-8"))
+        try:
+            raw = json.loads(seed_bank.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"seed_bank file '{seed_bank}' is not valid UTF-8 JSON: {exc}") from exc
     else:
         raw = list(seed_bank)
     if not isinstance(raw, list) or not raw:

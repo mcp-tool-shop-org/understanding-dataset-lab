@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from collections import Counter
-from fractions import Fraction
+from collections.abc import Callable, Mapping
 import hashlib
 import json
 import os
 from pathlib import Path
 import random
 import secrets
-from typing import Any, Mapping
+from typing import Any
 import pytest
 
 from udlab_generator import (
@@ -24,9 +24,7 @@ from udlab_generator.render import (
     DEFAULT_WRITER_MAX_NUM_CTX,
     DEFAULT_WRITER_NUM_PREDICT,
     MaxNumCtxRefusalError,
-    MockWriter,
     NUM_CTX_MARGIN_TOKENS,
-    OllamaWriter,
     PINNED_WRITER_MANIFEST_DIGEST,
     PINNED_WRITER_MODEL_TAG,
     render_world_template,
@@ -53,7 +51,6 @@ from udlab_generator.stage5_pipeline import (
     Stage5SLtBStopError,
     _render_mock_stage5_baseline,
     _sample_rung_events_at_most_one_per_rendering,
-    compute_stage5_module_sha256s,
     decide_rung_input_mode,
     run_stage5_dry,
     run_stage5_pipeline,

@@ -33,11 +33,9 @@ Implements Card U3 (`DESIGN-stage5-REV2-2026-11-02.md` §3, §4, §5, §7, §8):
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-import hashlib
 import inspect
-import json
 import logging
 import re
 import time
@@ -60,7 +58,6 @@ from udlab_generator.render import (
     _extract_quoted_spans,
     _find_actor_subject_verb_matches,
     _has_tag_echo,
-    _normalize_utterance_or_quote,
     _quote_matches_utterance_exactly,
     _sha256_bytes,
     _split_prose_sentences,

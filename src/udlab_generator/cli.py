@@ -482,12 +482,21 @@ def recheck_saved_responses(
 
 def run_probe_only(sealed_jsonl_path: Path) -> dict[str, object]:
     """Run the shortcut probe directly on any sealed JSONL file (including writer-rendered prose)."""
-    sealed_rows = [
-        json.loads(line)
-        for line in sealed_jsonl_path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
-    probe_report = run_shortcut_probe(sealed_rows) if sealed_rows else _empty_shortcut_probe_report()
+    try:
+        raw_text = sealed_jsonl_path.read_text(encoding="utf-8")
+        sealed_rows = [
+            json.loads(line)
+            for line in raw_text.splitlines()
+            if line.strip()
+        ]
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SealingError(f"Malformed sealed JSONL file '{sealed_jsonl_path}': {exc}") from exc
+    if any(not isinstance(row, dict) for row in sealed_rows):
+        raise SealingError(f"Every line in '{sealed_jsonl_path}' must decode to a JSON object.")
+    try:
+        probe_report = run_shortcut_probe(sealed_rows) if sealed_rows else _empty_shortcut_probe_report()
+    except ValueError as exc:
+        raise SealingError(f"Invalid sealed JSONL schema in '{sealed_jsonl_path}': {exc}") from exc
     return {
         "sealed_jsonl_path": str(sealed_jsonl_path),
         "num_rows": len(sealed_rows),
@@ -1395,15 +1404,15 @@ def main(
         "--goal-mode",
         choices=("copy", "splice"),
         default=DEFAULT_GOAL_MODE,
-        help=f"Writer goal mode: 'copy' (default) or 'splice' ([[GOAL:<agent>]] tokens expanded before checks).",
+        help="Writer goal mode: 'copy' (default) or 'splice' ([[GOAL:<agent>]] tokens expanded before checks).",
     )
     parser.add_argument(
         "--constraint-layout",
         choices=tuple(sorted(VALID_CONSTRAINT_LAYOUTS)),
         default=DEFAULT_CONSTRAINT_LAYOUT,
         help=(
-            f"Writer prompt Paragraph 2 event-order constraint layout: "
-            f"'line' (default, 11 per-event-kind bullets) or 'table' (compact 8-row pipe table + 2 bullets)."
+            "Writer prompt Paragraph 2 event-order constraint layout: "
+            "'line' (default, 11 per-event-kind bullets) or 'table' (compact 8-row pipe table + 2 bullets)."
         ),
     )
     parser.add_argument(
@@ -1420,8 +1429,8 @@ def main(
         choices=tuple(sorted(VALID_CHECKER_PROFILES)),
         default=DEFAULT_CHECKER_PROFILE,
         help=(
-            f"Checker profile: 'c' (default, Stage 2 rule surface + Corrections 1-3) "
-            f"or 'd' (Profile C + Widenings M2, M3, V2, P1)."
+            "Checker profile: 'c' (default, Stage 2 rule surface + Corrections 1-3) "
+            "or 'd' (Profile C + Widenings M2, M3, V2, P1)."
         ),
     )
     parser.add_argument(
@@ -1429,8 +1438,8 @@ def main(
         choices=("off", "assigned", "wildcard"),
         default=DEFAULT_SHAPE_PLAN,
         help=(
-            f"Stage 4 shape-plan mode: 'off' (default), 'assigned' (balanced per-row form tags), "
-            f"or 'wildcard' (token-matched wildcard tags)."
+            "Stage 4 shape-plan mode: 'off' (default), 'assigned' (balanced per-row form tags), "
+            "or 'wildcard' (token-matched wildcard tags)."
         ),
     )
     parser.add_argument(

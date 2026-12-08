@@ -12,13 +12,12 @@ from udlab_generator.world import (
     CONTAINER_BAY_STATION,
     DOMAINS,
     FAR_SIDE_ALCOVE_STATION,
-    OCCLUSION_RULE,
     Event,
     World,
     are_rooms_adjacent,
     is_container_event,
     is_station_transition_event,
-    validate_topology,
+    validate_topology as validate_topology,
 )
 
 QuestionType = Literal["P", "K", "B1", "B2", "X", "U", "S", "D"]
