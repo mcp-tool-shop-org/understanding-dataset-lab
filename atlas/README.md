@@ -1,6 +1,6 @@
 # understanding-dataset-lab: how it works
 
-Mapped at 2026-12-08 from commit 3a655b9 by Atlas 1.28.0.
+Mapped at 2026-12-09 from commit 56bbdad by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,15 +8,9 @@ understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts t
 
 8 parts, mostly Python (25 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 4 doors; the busiest is ci, which reaches 4 parts. It deploys a site to GitHub Pages. People run udlab-gen.
 
-## What changed since 2026-12-05 (fd5b4df)
+## What changed since 2026-12-08 (3a655b9)
 
-- fuzz now imports src.
-- tests now imports fuzz.
-- ci's push trigger now also names `fuzz/**`.
-- ci now also checks fuzz/, scripts/ and src/.
-- OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`7 3 * * 4`), Thursday at 03:07 UTC; or by hand. It runs no file this map can see.
-- fuzz is a new part, drawn from `fuzz/**`.
-- 5 files added and 19 changed content, across 6 parts.
+Nothing structural changed since 2026-12-08; 2 files changed content.
 
 ## What comes in
 

@@ -41,73 +41,26 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 5,
+      "added": 0,
       "assigned": 0,
-      "changed": 19,
+      "changed": 2,
       "moved": 0,
-      "parts": 6,
+      "parts": 2,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "import-added",
-        "sentence": "fuzz now imports src.",
-        "subjects": [
-          "fuzz",
-          "src"
-        ]
-      },
-      {
-        "kind": "import-added",
-        "sentence": "tests now imports fuzz.",
-        "subjects": [
-          "tests",
-          "fuzz"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "ci's push trigger now also names `fuzz/**`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "ci now also checks fuzz/, scripts/ and src/.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "fuzz/",
-          "scripts/",
-          "src/"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`7 3 * * 4`), Thursday at 03:07 UTC; or by hand. It runs no file this map can see.",
-        "subjects": [
-          ".github/workflows/scorecard.yml"
-        ]
-      },
-      {
-        "kind": "part",
-        "sentence": "fuzz is a new part, drawn from `fuzz/**`.",
-        "subjects": [
-          "fuzz"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "5 files added and 19 changed content, across 6 parts.",
+        "sentence": "Nothing structural changed since 2026-12-08; 2 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "fd5b4df2e2f488097ebcb3ca2bd1056b7f80beb8",
-      "generatedAt": "2026-12-05T19:24:40.450Z"
+      "commit": "3a655b92af3229c0c8d5090f6d4f1642423e3364",
+      "generatedAt": "2026-12-08T16:14:39.457Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [
     {
@@ -191,7 +144,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 5 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "3a655b92af3229c0c8d5090f6d4f1642423e3364",
+  "commit": "56bbdad0a920a6aa52c6ab90066dd4bfb8994e72",
   "defaultBranch": "main",
   "derived": "8 parts, mostly Python (25 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 4 doors; the busiest is ci, which reaches 4 parts. It deploys a site to GitHub Pages. People run udlab-gen.",
   "doors": [
@@ -338,7 +291,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-08T16:14:39.457Z",
+  "generatedAt": "2026-12-09T18:44:32.923Z",
   "limits": [
     "7 reads use paths built at run time and are not named here.",
     "26 writes and 59 reads go to a path their caller passes, not to this repository.",
