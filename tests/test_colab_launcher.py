@@ -515,6 +515,11 @@ with calls_log.open("a", encoding="utf-8", newline="\\n") as fh:
 # Always emit a proxy token in stderr to verify launch.sh scrubs CLI output
 sys.stderr.write("debug proxy https://colab.research.google.com/?colab-runtime-proxy-token=FAKE_SECRET_TOKEN_777\\n")
 
+hang_subcmd = os.environ.get("FAKE_COLAB_HANG_SUBCMD", "").strip()
+if hang_subcmd and subcmd == hang_subcmd:
+    time.sleep(float(os.environ.get("FAKE_COLAB_HANG_SLEEP", "30")))
+    raise SystemExit(0)
+
 sessions = json.loads(sessions_file.read_text(encoding="utf-8"))
 
 if subcmd == "sessions":
@@ -531,11 +536,17 @@ if subcmd == "sessions":
         raise SystemExit(0)
     if prefix_line is not None:
         print(prefix_line)
-    row_tpl = os.environ.get("FAKE_COLAB_SESSIONS_TEMPLATE", "[{{sid}}] m-s-fake-{{sid}} | {{gpu}}")
+    row_tpl = os.environ.get("FAKE_COLAB_SESSIONS_TEMPLATE")
     for s in sessions:
         sid = s.get("session_id", "?")
         gpu = s.get("gpu", "CPU")
-        print(row_tpl.format(sid=sid, gpu=gpu))
+        shape = s.get("shape")
+        if row_tpl is not None:
+            print(row_tpl.format(sid=sid, gpu=gpu, shape=shape or "Standard"))
+        elif shape is not None:
+            print(f"[{{sid}}] m-s-fake-{{sid}} | Hardware: {{gpu}} | Shape: {{shape}} | Status: READY")
+        else:
+            print(f"[{{sid}}] m-s-fake-{{sid}} | {{gpu}}")
     raise SystemExit(0)
 
 if subcmd == "new":
@@ -550,7 +561,14 @@ if subcmd == "new":
         sys.stderr.write(f"Session [{{sid}}] already exists\\n")
         raise SystemExit(1)
     gpu = _get_opt("--gpu") or "CPU"
-    sessions.append({{"session_id": sid, "gpu": gpu}})
+    entry: dict[str, str] = {{"session_id": sid, "gpu": gpu}}
+    if gpu != "CPU":
+        shape_override = os.environ.get("FAKE_COLAB_SESSION_SHAPE_OVERRIDE", "").strip()
+        if shape_override:
+            entry["shape"] = shape_override
+        else:
+            entry["shape"] = "High-RAM" if "--high-mem" in parsed_opts else "Standard"
+    sessions.append(entry)
     sessions_file.write_text(json.dumps(sessions), encoding="utf-8", newline="\\n")
     print(f"Created session [{{sid}}] ({{gpu}})")
     raise SystemExit(0)
@@ -695,7 +713,32 @@ if subcmd == "status":
     raise SystemExit(0)
 
 if subcmd == "usage":
-    print("Compute units balance: 100.0 | Usage rate: 0.08/hr | Active assignments: 1")
+    usage_override = os.environ.get("FAKE_COLAB_USAGE_OVERRIDE")
+    if usage_override is not None:
+        print(usage_override)
+        raise SystemExit(0)
+    usage_seq_raw = os.environ.get("FAKE_COLAB_USAGE_SEQ")
+    if usage_seq_raw:
+        seq_items = usage_seq_raw.split("||")
+        idx_file = state_dir / "usage_seq_idx.txt"
+        cur_idx = int(idx_file.read_text(encoding="utf-8").strip()) if idx_file.is_file() else 0
+        idx_file.write_text(str(cur_idx + 1), encoding="utf-8", newline="\\n")
+        chosen = seq_items[min(cur_idx, len(seq_items) - 1)]
+        print(chosen)
+        raise SystemExit(0)
+    total_rate = 0.0
+    for s in sessions:
+        g = str(s.get("gpu", "CPU")).upper()
+        sh = str(s.get("shape", "Standard"))
+        if g == "A100":
+            total_rate += 13.08 if sh == "High-RAM" else 11.77
+        elif g == "T4":
+            total_rate += 1.07
+        elif g == "L4":
+            total_rate += 4.82
+        else:
+            total_rate += 0.08
+    print(f"Compute units balance: 100.0 | Usage rate: {{total_rate:.2f}}/hr | Active assignments: {{len(sessions)}}")
     raise SystemExit(0)
 
 raise SystemExit(2)
@@ -838,8 +881,9 @@ def test_launch_sh_trap_stops_session_on_refusal_failure(tmp_path: Path) -> None
         f"export UDLAB_EXACT_CTX_PROMPTS='{wsl_prompts_dir}'; "
         f"export UDLAB_EXACT_CTX_INDEX='{wsl_index_json}'; "
         f"export VM_DRYRUN=1; "
+        f"export UDLAB_RATE_POLL_SLEEP_SECONDS=0; "
         f"export UDLAB_FAKE_API_PS_JSON='{{\"models\":[]}}'; "
-        f"bash '{wsl_launch}' --grant-id test-grant-01 --out-dir '{wsl_out_dir}' --run-id test-gpu-refusal"
+        f"bash '{wsl_launch}' --grant-id test-grant-01 --max-rate 15.0 --shape high-mem --out-dir '{wsl_out_dir}' --run-id test-gpu-refusal"
     )
     proc = subprocess.run(["bash", "-c", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30, check=False)
     assert proc.returncode != 0
@@ -854,12 +898,12 @@ def test_launch_sh_trap_stops_session_on_refusal_failure(tmp_path: Path) -> None
     remaining_sessions = json.loads(env_paths["sessions_file"].read_text(encoding="utf-8"))
     assert [s["session_id"] for s in remaining_sessions] == ["sess-neighbour-keep"]
 
-    # GPU defaults (A100, cap 7.95) and fail outcome recorded in outcome.draft.json
+    # GPU defaults (A100, cap computed from max(max_rate=15.0, live_rate=13.08) * 5400/3600 = 22.5)
     outcome = json.loads((out_dir / "outcome.draft.json").read_text(encoding="utf-8"))
     assert outcome["id"] == "test-gpu-refusal"
     assert outcome["venue"] == "colab"
     assert outcome["hardware"] == "A100"
-    assert outcome["cap"] == 7.95
+    assert outcome["cap"] == 22.5
     assert outcome["outcome"] == "fail"
 
 
@@ -923,9 +967,10 @@ def test_stub_vs_gpu_diff_only_card_wall_cap_writer_grant_vram() -> None:
     gpu_vars = [line.split("=", 1)[0] for line in gpu_lines]
     expected_vars = [
         "CARD",
+        "SHAPE",
         "COLAB_NEW_FLAGS",
         "WALL_SECONDS",
-        "RATE_UNITS_PER_HOUR",
+        "MAX_RATE_UNITS_PER_HOUR",
         "CAP_UNITS",
         "WRITER",
         "GRANT_ID",
@@ -933,6 +978,7 @@ def test_stub_vs_gpu_diff_only_card_wall_cap_writer_grant_vram() -> None:
     ]
     assert stub_vars == expected_vars
     assert gpu_vars == expected_vars
+    assert 'RATE_UNITS_PER_HOUR="5.3"' not in text
 
 
 def test_uv_archive_sha_mismatch_and_version_refusal(tmp_path: Path) -> None:
@@ -1016,7 +1062,8 @@ def test_receipt_and_outcome_carry_gpu_name_with_fake_nvidia_smi(tmp_path: Path)
         f"export UDLAB_EXACT_CTX_PROMPTS='{wsl_prompts_dir}'; "
         f"export UDLAB_EXACT_CTX_INDEX='{wsl_index_json}'; "
         f"export VM_DRYRUN=1; "
-        f"bash '{wsl_launch}' --grant-id test-grant-gpu-01 --out-dir '{wsl_out_dir}' --run-id test-gpu-receipt"
+        f"export UDLAB_RATE_POLL_SLEEP_SECONDS=0; "
+        f"bash '{wsl_launch}' --grant-id test-grant-gpu-01 --max-rate 15.0 --shape high-mem --out-dir '{wsl_out_dir}' --run-id test-gpu-receipt"
     )
     proc = subprocess.run(["bash", "-c", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30, check=False)
     assert proc.returncode == 0, f"stdout={proc.stdout}\nstderr={proc.stderr}"
@@ -1190,8 +1237,9 @@ def test_partial_offload_refusal_on_fake_api_ps(tmp_path: Path) -> None:
         f"export UDLAB_EXACT_CTX_PROMPTS='{wsl_prompts_dir}'; "
         f"export UDLAB_EXACT_CTX_INDEX='{wsl_index_json}'; "
         f"export VM_DRYRUN=1; "
+        f"export UDLAB_RATE_POLL_SLEEP_SECONDS=0; "
         f"export UDLAB_FAKE_API_PS_JSON='{partial_ps_json}'; "
-        f"bash '{wsl_launch}' --grant-id test-grant-partial --out-dir '{wsl_out_dir}' --run-id test-partial-offload"
+        f"bash '{wsl_launch}' --grant-id test-grant-partial --max-rate 15.0 --shape high-mem --out-dir '{wsl_out_dir}' --run-id test-partial-offload"
     )
     proc = subprocess.run(["bash", "-c", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30, check=False)
     assert proc.returncode != 0
@@ -1992,14 +2040,17 @@ def test_launch_sh_dry_mode_prints_expected_command_sequence_without_secrets(tmp
     # 2. GPU mode dry output
     cmd_gpu = (
         f"export PATH='{_to_wsl_path(env_paths['fake_bin'])}:{_to_wsl_path(env_paths['sentinel_bin'])}':\"$PATH\"; "
-        f"bash '{wsl_launch}' --dry --grant-id grant-a100-xyz --out-dir '{wsl_out_dir}' --run-id dry-gpu-01"
+        f"bash '{wsl_launch}' --dry --grant-id grant-a100-xyz --max-rate 15.0 --shape high-mem --out-dir '{wsl_out_dir}' --run-id dry-gpu-01"
     )
     proc_gpu = subprocess.run(["bash", "-c", cmd_gpu], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30, check=False)
     assert proc_gpu.returncode == 0, proc_gpu.stderr
     lines_gpu = [ln.strip() for ln in proc_gpu.stdout.splitlines() if ln.strip()]
     assert lines_gpu == [
         "colab sessions",
-        "colab new --gpu A100 -s udlab-dry-gpu-01",
+        "colab usage",
+        "colab new --gpu A100 --high-mem -s udlab-dry-gpu-01",
+        "colab sessions",
+        "colab usage",
         f"colab exec -s udlab-dry-gpu-01 --env UDLAB_STEP=gate -f {wsl_vm_py} --timeout=180",
         f"colab upload -s udlab-dry-gpu-01 {wsl_out_dir}/stage/repo_bundle.tar.gz /content/repo_bundle.tar.gz",
         f"colab upload -s udlab-dry-gpu-01 {wsl_out_dir}/stage/exact_ctx_prompts.tar.gz /content/exact_ctx_prompts.tar.gz",
@@ -2172,8 +2223,9 @@ def test_fix5_2_status_file_decides_outcome_when_exec_exits_zero_and_missing_sta
         f"export UDLAB_EXACT_CTX_PROMPTS='{_to_wsl_path(prompts_dir)}'; "
         f"export UDLAB_EXACT_CTX_INDEX='{_to_wsl_path(index_json)}'; "
         f"export VM_DRYRUN=1; "
+        f"export UDLAB_RATE_POLL_SLEEP_SECONDS=0; "
         f"export UDLAB_FAKE_API_PS_JSON='{{\"models\":[]}}'; "
-        f"bash '{_to_wsl_path(LAUNCH_SH)}' --grant-id grant-a100-status --out-dir '{_to_wsl_path(out_a)}' --run-id status-refusal-01"
+        f"bash '{_to_wsl_path(LAUNCH_SH)}' --grant-id grant-a100-status --max-rate 15.0 --shape high-mem --out-dir '{_to_wsl_path(out_a)}' --run-id status-refusal-01"
     )
     proc_a = subprocess.run(["bash", "-c", cmd_a], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30, check=False)
     assert proc_a.returncode == 2
@@ -2828,6 +2880,346 @@ def test_fix7_3_readme_and_launch_sh_record_verified_real_session_shapes() -> No
         assert empty_list_shape in text, f"{text_name} missing empty list shape"
         assert "2026-11-02" in text, f"{text_name} missing verification date 2026-11-02"
         assert "smoke-01" in text, f"{text_name} missing smoke-01 reference"
+
+
+def test_udl01_uv_0_13_5_pin_and_safe_tar_extract_filter_data(tmp_path: Path) -> None:
+    """UDL01: vm_udlab.py pins uv 0.13.5 and enforces safe_extract_tar with filter='data' and path validation."""
+    import io
+
+    assert vm_udlab.UV_VERSION == "0.13.5"
+    assert vm_udlab.UV_ARCHIVE_SHA256 == "f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f"
+
+    vm_src = VM_UDLAB_PY.read_text(encoding="utf-8")
+    assert 'filter="data"' in vm_src
+    assert ".extractall(" in vm_src
+    # Every extractall call in vm_udlab.py passes filter="data"
+    for line in vm_src.splitlines():
+        if ".extractall(" in line:
+            assert 'filter="data"' in line, f"Unfiltered extractall: {line}"
+
+    # 1. Valid archive extracts cleanly
+    good_tar = tmp_path / "good.tar.gz"
+    with tarfile.open(good_tar, "w:gz") as tf:
+        info = tarfile.TarInfo("sub/hello.txt")
+        payload = b"hello world\n"
+        info.size = len(payload)
+        tf.addfile(info, io.BytesIO(payload))
+    dest_good = tmp_path / "dest_good"
+    vm_udlab.safe_extract_tar(good_tar, dest_good)
+    assert (dest_good / "sub" / "hello.txt").read_text(encoding="utf-8") == "hello world\n"
+
+    # 2. Traversal (`../escape.txt`) is refused
+    trav_tar = tmp_path / "trav.tar.gz"
+    with tarfile.open(trav_tar, "w:gz") as tf:
+        info = tarfile.TarInfo("../escape.txt")
+        info.size = 3
+        tf.addfile(info, io.BytesIO(b"bad"))
+    with pytest.raises(vm_udlab.RefusalError) as exc_trav:
+        vm_udlab.safe_extract_tar(trav_tar, tmp_path / "dest_trav")
+    assert exc_trav.value.failure_class == "TAR_ALLOWLIST_VIOLATION"
+    assert not (tmp_path / "escape.txt").exists()
+
+    # 3. Absolute path (`/etc/evil`) is refused
+    abs_tar = tmp_path / "abs.tar.gz"
+    with tarfile.open(abs_tar, "w:gz") as tf:
+        info = tarfile.TarInfo("/etc/evil")
+        info.size = 3
+        tf.addfile(info, io.BytesIO(b"bad"))
+    with pytest.raises(vm_udlab.RefusalError) as exc_abs:
+        vm_udlab.safe_extract_tar(abs_tar, tmp_path / "dest_abs")
+    assert exc_abs.value.failure_class == "TAR_ALLOWLIST_VIOLATION"
+
+    # 4. Symlink member is refused
+    sym_tar = tmp_path / "sym.tar.gz"
+    with tarfile.open(sym_tar, "w:gz") as tf:
+        info = tarfile.TarInfo("link")
+        info.type = tarfile.SYMTYPE
+        info.linkname = "/etc/passwd"
+        tf.addfile(info)
+    with pytest.raises(vm_udlab.RefusalError) as exc_sym:
+        vm_udlab.safe_extract_tar(sym_tar, tmp_path / "dest_sym")
+    assert exc_sym.value.failure_class == "TAR_ALLOWLIST_VIOLATION"
+
+    # 5. Hardlink member is refused
+    lnk_tar = tmp_path / "lnk.tar.gz"
+    with tarfile.open(lnk_tar, "w:gz") as tf:
+        info = tarfile.TarInfo("hard")
+        info.type = tarfile.LNKTYPE
+        info.linkname = "other"
+        tf.addfile(info)
+    with pytest.raises(vm_udlab.RefusalError) as exc_lnk:
+        vm_udlab.safe_extract_tar(lnk_tar, tmp_path / "dest_lnk")
+    assert exc_lnk.value.failure_class == "TAR_ALLOWLIST_VIOLATION"
+
+
+def test_udl01_expanded_token_scrubbing_and_verify_logs_clean(tmp_path: Path) -> None:
+    """UDL01/UDL22: Broad credential scrubbing and case-insensitive sealed-field & timestamp-prefix log checks."""
+    fake_jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcDEF123456"
+    fake_gh = "ghp_" + "A1b2C3d4E5f6G7h8I9j0"
+    fake_hf = "hf_" + "SyntheticToken12345"
+    fake_rpa = "rpa_" + "SyntheticKey123456"
+    fake_aws = "AKIA" + "0123456789ABCDEF"
+    raw = "\n".join(
+        [
+            "Authorization: bearer syntheticBearerValue999",
+            "access_token=syntheticAccess999",
+            "oauth ya29.syntheticOauthTokenValue and 1//syntheticRefreshTokenValue",
+            f"jwt={fake_jwt}",
+            f"hf={fake_hf} keep_safe=hf_home hf_cache",
+            f"gh={fake_gh}",
+            f"rp={fake_rpa} aws={fake_aws}",
+            "HF_TOKEN=secretHfEnvValue GITHUB_TOKEN=secretGhEnvValue",
+        ]
+    )
+    scrubbed = vm_udlab.scrub_log_text(raw)
+    for leaked in (
+        "syntheticBearerValue999",
+        "syntheticAccess999",
+        "ya29.syntheticOauthTokenValue",
+        "1//syntheticRefreshTokenValue",
+        fake_jwt,
+        fake_hf,
+        fake_gh,
+        fake_rpa,
+        fake_aws,
+        "secretHfEnvValue",
+        "secretGhEnvValue",
+    ):
+        assert leaked not in scrubbed
+    assert "hf_home" in scrubbed
+    assert "hf_cache" in scrubbed
+
+    clean_file = tmp_path / "scrubbed.log"
+    clean_file.write_text(scrubbed + "\n", encoding="utf-8", newline="\n")
+    vm_udlab.verify_logs_clean([clean_file])
+
+    # Unredacted tokens and case-insensitive sealed fields must fail verify_logs_clean
+    for label, bad_line in (
+        ("upper_response_text", "RESPONSE_TEXT=leaked"),
+        ("private_seed_hex", "Private_Seed_Hex: abc"),
+        ("thinking_text", "thinking_text=secret"),
+        ("ego_lure_key", "EGO_LURE_KEY=x"),
+        ("gh_pat", f"token={fake_gh}"),
+        ("hf_tok", f"token={fake_hf}"),
+        ("bearer_lower", "authorization: bearer rawToken9876"),
+        ("rpa_tok", f"key={fake_rpa}"),
+    ):
+        bad_log = tmp_path / f"bad_{label}.log"
+        bad_log.write_text(bad_line + "\n", encoding="utf-8", newline="\n")
+        with pytest.raises(vm_udlab.RefusalError) as exc_bad:
+            vm_udlab.verify_logs_clean([bad_log])
+        assert exc_bad.value.failure_class == "LOG_POLICY_VIOLATION", label
+
+    # Timestamp-prefixed sealed prompt line must still be caught by prompt_line_hashes
+    prompt_line = "Synthetic sealed prompt line exceeding forty characters for timestamp prefix check"
+    hashes = vm_udlab.collect_prompt_line_sha256s(prompt_line)
+    ts_log = tmp_path / "ts_leaked.log"
+    ts_log.write_text(f"2026-12-29T12:00:00Z [INFO] {prompt_line}\n", encoding="utf-8", newline="\n")
+    with pytest.raises(vm_udlab.RefusalError) as exc_ts:
+        vm_udlab.verify_logs_clean([ts_log], prompt_line_hashes=hashes)
+    assert exc_ts.value.failure_class == "LOG_POLICY_VIOLATION"
+
+
+def test_udl01_launch_sh_rate_shape_and_timeout_guards(tmp_path: Path) -> None:
+    """UDL01: GPU mode requires --max-rate and --shape, refuses SHAPE_MISMATCH, RATE_ABOVE_MAX, RATE_UNREAD, and bounds hung colab calls."""
+    prompts_dir, index_json = _make_synthetic_prompts_fixture(tmp_path)
+    wsl_launch = _to_wsl_path(LAUNCH_SH)
+
+    def _run_gpu(
+        name: str,
+        extra_args: str,
+        extra_env: str = "",
+    ) -> tuple[subprocess.CompletedProcess[str], dict[str, Path], Path]:
+        env_paths = _setup_fake_colab_env(tmp_path / name)
+        out_dir = tmp_path / f"out_{name}"
+        lock_file = tmp_path / f"open_{name}.lock"
+        cmd = (
+            f"export PATH='{_to_wsl_path(env_paths['fake_bin'])}:{_to_wsl_path(env_paths['sentinel_bin'])}':\"$PATH\"; "
+            f"export FAKE_COLAB_STATE_DIR='{_to_wsl_path(env_paths['state_dir'])}'; "
+            f"export COLAB_LOCK_DIR='{_to_wsl_path(env_paths['colab_locks_dir'])}'; "
+            f"export UDLAB_OPEN_LOCK='{_to_wsl_path(lock_file)}'; "
+            f"export UDLAB_EXACT_CTX_PROMPTS='{_to_wsl_path(prompts_dir)}'; "
+            f"export UDLAB_EXACT_CTX_INDEX='{_to_wsl_path(index_json)}'; "
+            f"export UDLAB_RATE_POLL_SLEEP_SECONDS=0; "
+            f"export VM_DRYRUN=1; "
+            f"{extra_env} "
+            f"bash '{wsl_launch}' {extra_args} --out-dir '{_to_wsl_path(out_dir)}' --run-id '{name}'"
+        )
+        proc = subprocess.run(
+            ["bash", "-c", cmd],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        return proc, env_paths, out_dir
+
+    # 1. Missing --shape in GPU mode refused before any colab call
+    proc_noshape, env_noshape, _ = _run_gpu("no-shape", "--grant-id g1 --max-rate 15.0")
+    assert proc_noshape.returncode != 0
+    assert "SHAPE_REQUIRED" in proc_noshape.stderr
+    assert not env_noshape["calls_log"].exists()
+
+    # 2. Missing --max-rate in GPU mode refused before any colab call
+    proc_norate, env_norate, _ = _run_gpu("no-rate", "--grant-id g1 --shape high-mem")
+    assert proc_norate.returncode != 0
+    assert "MAX_RATE_REQUIRED" in proc_norate.stderr
+    assert not env_norate["calls_log"].exists()
+
+    # 3. SHAPE_MISMATCH stops opened session and exits 2
+    proc_shape, env_shape, _ = _run_gpu(
+        "shape-mismatch",
+        "--grant-id g1 --max-rate 15.0 --shape high-mem",
+        extra_env="export FAKE_COLAB_SESSION_SHAPE_OVERRIDE=Standard;",
+    )
+    assert proc_shape.returncode == 2
+    assert "SHAPE_MISMATCH" in proc_shape.stderr
+    stopped_shape = [
+        json.loads(ln)["session_id"]
+        for ln in env_shape["stopped_file"].read_text(encoding="utf-8").splitlines()
+    ]
+    assert stopped_shape == ["udlab-shape-mismatch"]
+
+    # 4. RATE_ABOVE_MAX stops opened session and exits 2
+    proc_high, env_high, _ = _run_gpu(
+        "rate-high",
+        "--grant-id g1 --max-rate 5.0 --shape high-mem",
+    )
+    assert proc_high.returncode == 2
+    assert "RATE_ABOVE_MAX" in proc_high.stderr
+    stopped_high = [
+        json.loads(ln)["session_id"]
+        for ln in env_high["stopped_file"].read_text(encoding="utf-8").splitlines()
+    ]
+    assert stopped_high == ["udlab-rate-high"]
+
+    # 5. RATE_UNREAD (below GPU_RATE_FLOOR 1.00) stops opened session and exits 2
+    proc_floor, env_floor, _ = _run_gpu(
+        "rate-floor",
+        "--grant-id g1 --max-rate 15.0 --shape high-mem",
+        extra_env=(
+            "export FAKE_COLAB_USAGE_SEQ="
+            "'Compute units balance: 100.0 | Usage rate: 0.00/hr | Active assignments: 0||"
+            "Compute units balance: 100.0 | Usage rate: 0.50/hr | Active assignments: 1||"
+            "Compute units balance: 100.0 | Usage rate: 0.50/hr | Active assignments: 1';"
+            "export UDLAB_RATE_POLL_MAX_READS=2;"
+        ),
+    )
+    assert proc_floor.returncode == 2
+    assert "RATE_UNREAD" in proc_floor.stderr
+    stopped_floor = [
+        json.loads(ln)["session_id"]
+        for ln in env_floor["stopped_file"].read_text(encoding="utf-8").splitlines()
+    ]
+    assert stopped_floor == ["udlab-rate-floor"]
+
+    # 6. Hung `colab sessions` under open lock is killed by timeout -k and releases OPEN_LOCK
+    proc_hang, env_hang, out_hang = _run_gpu(
+        "cli-hang",
+        "--stub",
+        extra_env=(
+            "export FAKE_COLAB_HANG_SUBCMD=sessions;"
+            "export FAKE_COLAB_HANG_SLEEP=20;"
+            "export UDLAB_SESSIONS_TIMEOUT_SECONDS=1;"
+            "export UDLAB_COLAB_KILL_GRACE_SECONDS=1;"
+        ),
+    )
+    assert proc_hang.returncode in (124, 137)
+    cli_log = (out_hang / "colab-cli.log").read_text(encoding="utf-8")
+    assert "COLAB_CALL_TIMEOUT" in cli_log
+    # Confirm lock is released after exit
+    lock_check = subprocess.run(
+        ["bash", "-c", f"flock -n '{_to_wsl_path(tmp_path / 'open_cli-hang.lock')}' true"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        timeout=10,
+        check=False,
+    )
+    assert lock_check.returncode == 0
+
+
+def test_udl04_vm_udlab_loopback_proxy_and_redirect_guards(monkeypatch: pytest.MonkeyPatch) -> None:
+    """UDL04: vm_udlab.py loopback HTTP transport ignores proxies, refuses 3xx redirects, and rejects non-loopback URLs."""
+    import http.server
+    import threading
+
+    for bad_url in (
+        "https://127.0.0.1:11435/api/ps",
+        "http://192.168.1.10:11435/api/ps",
+        "http://user:pass@127.0.0.1:11435/api/ps",
+        "http://127.0.0.1:0/api/ps",
+        "http://127.0.0.1:11435/api/ps?x=1",
+        "http://127.0.0.1:11435/api/../pull",
+        "http://127.0.0.1:11435/api/%2e%2e/pull",
+        "http://127.0.0.1:11435/api/ps\r\nX-Injected: 1",
+    ):
+        with pytest.raises(vm_udlab.RefusalError) as exc_bad:
+            vm_udlab.require_loopback_url(bad_url)
+        assert exc_bad.value.failure_class == "NON_LOOPBACK_URL", bad_url
+
+    with pytest.raises(vm_udlab.RefusalError) as exc_pull:
+        vm_udlab.require_loopback_url("http://127.0.0.1:11435/api//pull/")
+    assert exc_pull.value.failure_class == "PULL_FORBIDDEN"
+
+    class _LoopbackHandler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/redirect":
+                self.send_response(302)
+                self.send_header("Location", "http://example.invalid/leak")
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"models":[]}')
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), _LoopbackHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        # Environment proxies pointing at an unreachable dead address must be ignored
+        monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
+        monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+        monkeypatch.setenv("ALL_PROXY", "http://127.0.0.1:1")
+        status, payload = vm_udlab.loopback_http_request(f"http://127.0.0.1:{port}/api/ps", timeout=5.0)
+        assert status == 200
+        assert json.loads(payload.decode("utf-8")) == {"models": []}
+
+        # 3xx redirect must be refused cleanly without leaking sockets under -W error
+        with pytest.raises(vm_udlab.RefusalError) as exc_redir:
+            vm_udlab.loopback_http_request(f"http://127.0.0.1:{port}/redirect", timeout=5.0)
+        assert exc_redir.value.failure_class == "REDIRECT_FORBIDDEN"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_udl02_vm_udlab_dry_aliases_and_no_redundant_write_flag() -> None:
+    """UDL02: vm_udlab.py accepts --dry and --dry-run alongside --dryrun and omits dead --write in gen_cmd."""
+    for flag in ("--dryrun", "--dry", "--dry-run"):
+        parsed = vm_udlab.parse_args(
+            [
+                "--mode",
+                "stub",
+                "--writer",
+                "mock",
+                "--grant-id",
+                "g1",
+                "--vram-halt-mib",
+                "0",
+                "--wall-seconds",
+                "60",
+                flag,
+            ]
+        )
+        assert parsed.dryrun is True
+    vm_src = VM_UDLAB_PY.read_text(encoding="utf-8")
+    assert '"--write"' not in vm_src
 
 
 

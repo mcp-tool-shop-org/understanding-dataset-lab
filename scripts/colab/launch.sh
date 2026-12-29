@@ -15,22 +15,34 @@ RESUME_FLAG=0
 DRY_FLAG="${UDLAB_DRY:-0}"
 SESSION_SMOKE_FLAG=0
 CUSTOM_GRANT_ID="${UDLAB_GRANT_ID:-}"
+CUSTOM_MAX_RATE="${UDLAB_MAX_RATE:-}"
+CUSTOM_SHAPE="${UDLAB_SHAPE:-}"
 OUT_DIR="${UDLAB_OUT_DIR:-}"
 RUN_ID="${UDLAB_RUN_ID:-writer-$(date -u +%Y%m%dT%H%M%SZ)}"
 
 usage() {
   cat <<'EOF'
-Usage: scripts/colab/launch.sh [--stub] [--session-smoke] [--dry] [--resume] [--grant-id ID] [--out-dir DIR] [--run-id ID]
+Usage: scripts/colab/launch.sh [--stub] [--session-smoke] [--dry|--dry-run] [--resume] [--grant-id ID] [--max-rate RATE] [--shape standard|high-mem] [--out-dir DIR] [--run-id ID]
 
 Options:
-  --stub            Run the CPU stub rung (CPU, wall 7200s, cap 0.16, --writer mock)
-  --session-smoke   Run the first-rung CPU session smoke test only (no upload, no pull)
-  --dry             Print every CLI command line with real values in order and exit
-  --resume          Resume from an existing checkpoint in --out-dir
-  --grant-id ID     Grant ID for GPU writer runs (or set UDLAB_GRANT_ID)
-  --out-dir DIR     Rig output directory for logs, result.tar.gz, and outcome.draft.json
-  --run-id ID       Window identifier recorded in outcome.draft.json (session is udlab-<run-id>)
+  --stub                  Run the CPU stub rung (CPU, wall 7200s, cap 0.16, --writer mock)
+  --session-smoke         Run the first-rung CPU session smoke test only (no upload, no pull)
+  --dry, --dry-run        Print every CLI command line with real values in order and exit
+  --resume                Resume from an existing checkpoint in --out-dir
+  --grant-id ID           Grant ID for GPU writer runs (or set UDLAB_GRANT_ID)
+  --max-rate RATE         Maximum allowed live compute-units/hr rate for GPU runs (or set UDLAB_MAX_RATE; required on GPU)
+  --shape SHAPE           Colab runtime shape: standard or high-mem (or set UDLAB_SHAPE; required on GPU)
+  --out-dir DIR           Rig output directory for logs, result.tar.gz, and outcome.draft.json
+  --run-id ID             Window identifier recorded in outcome.draft.json (session is udlab-<run-id>)
 EOF
+}
+
+require_opt_arg() {
+  if [[ "$2" -lt 2 ]]; then
+    echo "Option '$1' requires an argument." >&2
+    usage >&2
+    exit 2
+  fi
 }
 
 while [[ $# -gt 0 ]]; do
@@ -53,14 +65,27 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --grant-id)
+      require_opt_arg "$1" "$#"
       CUSTOM_GRANT_ID="$2"
       shift 2
       ;;
+    --max-rate)
+      require_opt_arg "$1" "$#"
+      CUSTOM_MAX_RATE="$2"
+      shift 2
+      ;;
+    --shape)
+      require_opt_arg "$1" "$#"
+      CUSTOM_SHAPE="$2"
+      shift 2
+      ;;
     --out-dir)
+      require_opt_arg "$1" "$#"
       OUT_DIR="$2"
       shift 2
       ;;
     --run-id)
+      require_opt_arg "$1" "$#"
       RUN_ID="$2"
       shift 2
       ;;
@@ -76,26 +101,49 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$MODE" == "stub" ]] && [[ -n "$CUSTOM_SHAPE" ]] && [[ "$CUSTOM_SHAPE" != "standard" ]]; then
+  echo "SHAPE_NOT_FOR_CPU: --shape '$CUSTOM_SHAPE' is not supported in CPU/stub mode" >&2
+  exit 2
+fi
+
 # --- Mode-specific configuration (stub vs GPU diff block) ---
 if [[ "$MODE" == "stub" ]]; then
   CARD="CPU"
+  SHAPE="standard"
   COLAB_NEW_FLAGS=()
   WALL_SECONDS="${UDLAB_WALL_SECONDS:-7200}"
-  RATE_UNITS_PER_HOUR="0.08"
+  MAX_RATE_UNITS_PER_HOUR="${CUSTOM_MAX_RATE:-0.08}"
   CAP_UNITS="${UDLAB_CAP_UNITS:-0.16}"
   WRITER="mock"
   GRANT_ID="${CUSTOM_GRANT_ID:-cpu-stub-none-no-gpu}"
   VRAM_HALT_MIB="${UDLAB_VRAM_HALT_MIB:-0}"
 else
   CARD="A100"
+  SHAPE="${CUSTOM_SHAPE:?SHAPE_REQUIRED: GPU mode requires --shape standard|high-mem or UDLAB_SHAPE}"
   COLAB_NEW_FLAGS=(--gpu A100)
   WALL_SECONDS="${UDLAB_WALL_SECONDS:-5400}"
-  RATE_UNITS_PER_HOUR="5.3"
-  CAP_UNITS="${UDLAB_CAP_UNITS:-7.95}"
+  MAX_RATE_UNITS_PER_HOUR="${CUSTOM_MAX_RATE:?MAX_RATE_REQUIRED: GPU mode requires --max-rate or UDLAB_MAX_RATE}"
+  CAP_UNITS="${UDLAB_CAP_UNITS:-}"
   WRITER="ollama"
   GRANT_ID="${CUSTOM_GRANT_ID:?GPU mode requires --grant-id or UDLAB_GRANT_ID}"
   VRAM_HALT_MIB="${UDLAB_VRAM_HALT_MIB:-26000}"
 fi
+
+case "$SHAPE" in
+  standard)
+    EXPECTED_SESSION_SHAPE="Standard"
+    ;;
+  high-mem)
+    EXPECTED_SESSION_SHAPE="High-RAM"
+    if [[ "$MODE" != "stub" ]]; then
+      COLAB_NEW_FLAGS=(--gpu A100 --high-mem)
+    fi
+    ;;
+  *)
+    echo "SHAPE_INVALID: --shape must be 'standard' or 'high-mem', got '$SHAPE'" >&2
+    exit 2
+    ;;
+esac
 
 COUNT="${UDLAB_COUNT:-3}"
 SEED="${UDLAB_SEED:-5}"
@@ -104,9 +152,53 @@ LOCK_DIR="${COLAB_LOCK_DIR:-/tmp/colab-locks}"
 RECONCILE_SH="${COLAB_RECONCILE_SH:-}"
 MAIN=$$
 PYTHON_BIN="${UDLAB_PYTHON:-python3}"
+COLAB_KILL_GRACE_SECONDS="${UDLAB_COLAB_KILL_GRACE_SECONDS:-15}"
+NEW_TIMEOUT_SECONDS="${UDLAB_NEW_TIMEOUT_SECONDS:-180}"
+SESSIONS_TIMEOUT_SECONDS="${UDLAB_SESSIONS_TIMEOUT_SECONDS:-60}"
+USAGE_TIMEOUT_SECONDS="${UDLAB_USAGE_TIMEOUT_SECONDS:-60}"
+STOP_TIMEOUT_SECONDS="${UDLAB_STOP_TIMEOUT_SECONDS:-90}"
 GATE_TIMEOUT_SECONDS="${UDLAB_GATE_TIMEOUT_SECONDS:-180}"
 UPLOAD_TIMEOUT_SECONDS="${UDLAB_UPLOAD_TIMEOUT_SECONDS:-600}"
 DOWNLOAD_TIMEOUT_SECONDS="${UDLAB_DOWNLOAD_TIMEOUT_SECONDS:-300}"
+GPU_RATE_FLOOR="${UDLAB_GPU_RATE_FLOOR:-1.00}"
+RATE_STABLE_TOLERANCE="${UDLAB_RATE_STABLE_TOLERANCE:-0.05}"
+RATE_POLL_MAX_READS="${UDLAB_RATE_POLL_MAX_READS:-6}"
+RATE_POLL_SLEEP_SECONDS="${UDLAB_RATE_POLL_SLEEP_SECONDS:-1}"
+
+if ! [[ "$RUN_ID" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+  echo "INVALID_RUN_ID: --run-id must match ^[A-Za-z0-9][A-Za-z0-9._-]*$, got '$RUN_ID'" >&2
+  exit 2
+fi
+if ! [[ "$GRANT_ID" =~ ^[A-Za-z0-9._:@/-]+$ ]]; then
+  echo "INVALID_GRANT_ID: --grant-id contains invalid characters" >&2
+  exit 2
+fi
+for _int_pair in \
+  "UDLAB_COUNT:$COUNT" \
+  "UDLAB_SEED:$SEED" \
+  "UDLAB_WALL_SECONDS:$WALL_SECONDS" \
+  "UDLAB_VRAM_HALT_MIB:$VRAM_HALT_MIB" \
+  "UDLAB_COLAB_KILL_GRACE_SECONDS:$COLAB_KILL_GRACE_SECONDS" \
+  "UDLAB_NEW_TIMEOUT_SECONDS:$NEW_TIMEOUT_SECONDS" \
+  "UDLAB_SESSIONS_TIMEOUT_SECONDS:$SESSIONS_TIMEOUT_SECONDS" \
+  "UDLAB_USAGE_TIMEOUT_SECONDS:$USAGE_TIMEOUT_SECONDS" \
+  "UDLAB_STOP_TIMEOUT_SECONDS:$STOP_TIMEOUT_SECONDS" \
+  "UDLAB_GATE_TIMEOUT_SECONDS:$GATE_TIMEOUT_SECONDS" \
+  "UDLAB_UPLOAD_TIMEOUT_SECONDS:$UPLOAD_TIMEOUT_SECONDS" \
+  "UDLAB_DOWNLOAD_TIMEOUT_SECONDS:$DOWNLOAD_TIMEOUT_SECONDS" \
+  "UDLAB_RATE_POLL_MAX_READS:$RATE_POLL_MAX_READS"; do
+  _int_name="${_int_pair%%:*}"
+  _int_val="${_int_pair#*:}"
+  if ! [[ "$_int_val" =~ ^[0-9]+$ ]]; then
+    echo "INVALID_INTEGER_CONFIG: $_int_name must be a non-negative integer, got '$_int_val'" >&2
+    exit 2
+  fi
+done
+if ! "$PYTHON_BIN" -c 'import math, sys; v = float(sys.argv[1]); sys.exit(0 if (math.isfinite(v) and v > 0.0) else 1)' "$MAX_RATE_UNITS_PER_HOUR" 2>/dev/null; then
+  echo "MAX_RATE_INVALID: --max-rate must be a positive finite number, got '$MAX_RATE_UNITS_PER_HOUR'" >&2
+  exit 2
+fi
+RATE_UNITS_PER_HOUR="$MAX_RATE_UNITS_PER_HOUR"
 
 # --- Ordered timeout hierarchy derived from WALL_SECONDS in one place ---
 # Order: VM_WALL_SECONDS < EXEC_TIMEOUT_SECONDS < WATCHDOG_SLEEP_SECONDS < RIG_TIMEOUT
@@ -160,7 +252,20 @@ if [[ "$OUT_DIR" == *"/content/drive"* ]] || [[ "$OUT_DIR" == *"/gdrive"* ]]; th
 fi
 
 scrub_stream() {
-  sed -E 's/colab-runtime-proxy-token=[^ "'"'"'&;]+/colab-runtime-proxy-token=[REDACTED]/g'
+  sed -E \
+    -e 's/colab-runtime-proxy-token=[^ "'"'"'&;,)\]}]+/colab-runtime-proxy-token=[REDACTED]/g' \
+    -e 's/([Bb][Ee][Aa][Rr][Ee][Rr][[:space:]]+)[A-Za-z0-9._~+\/=-]+/\1[REDACTED]/g' \
+    -e 's/([Aa][Cc][Cc][Ee][Ss][Ss]_[Tt][Oo][Kk][Ee][Nn]|[Rr][Ee][Ff][Rr][Ee][Ss][Hh]_[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy])([[:space:]]*[:=][[:space:]]*["'"'"']?)[^ "'"'"'&,;}\\]+/\1\2[REDACTED]/g' \
+    -e 's/ya29\.[A-Za-z0-9._-]+/[REDACTED_OAUTH_TOKEN]/g' \
+    -e 's/1\/\/[A-Za-z0-9._-]+/[REDACTED_OAUTH_TOKEN]/g' \
+    -e 's/eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/[REDACTED_JWT]/g' \
+    -e 's/\bhf_(home|cache|low|match)\b/__UDLAB_HF_SAFE_\1__/g' \
+    -e 's/\bhf_[A-Za-z0-9]{6,}\b/hf_[REDACTED]/g' \
+    -e 's/__UDLAB_HF_SAFE_(home|cache|low|match)__/hf_\1/g' \
+    -e 's/(^|[^A-Za-z0-9_])(gh[pousr]_|github_pat_)[A-Za-z0-9_]{16,}/\1\2[REDACTED]/g' \
+    -e 's/\brpa_[A-Za-z0-9]{10,}\b/rpa_[REDACTED]/g' \
+    -e 's/\bAKIA[0-9A-Z]{16}\b/[REDACTED_AWS_KEY]/g' \
+    -e 's/(HF_TOKEN(_[A-Za-z0-9_]+)?|HUGGING_FACE_HUB_TOKEN|(GITHUB|GH)_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_PAT|OPENAI_API_KEY|ANTHROPIC_API_KEY|GOOGLE_API_KEY|GEMINI_API_KEY|RUNPOD_API_KEY|UDLAB_PRIVATE_SEED)=[^ "'"'"'&;]+/\1=[REDACTED]/g'
 }
 
 if [[ "$DRY_FLAG" == "1" ]]; then
@@ -195,7 +300,14 @@ if [[ "$DRY_FLAG" == "1" ]]; then
 
   {
     printf 'colab sessions\n'
+    if [[ "$MODE" != "stub" ]]; then
+      printf 'colab usage\n'
+    fi
     printf 'colab new%s -s %s\n' "$DRY_NEW_OPTS" "$SESSION_NAME"
+    if [[ "$MODE" != "stub" ]]; then
+      printf 'colab sessions\n'
+      printf 'colab usage\n'
+    fi
     printf 'colab exec -s %s --env UDLAB_STEP=gate -f %s --timeout=%s\n' "$SESSION_NAME" "$SCRIPT_DIR/vm_udlab.py" "$GATE_TIMEOUT_SECONDS"
     printf 'colab upload -s %s %s /content/repo_bundle.tar.gz\n' "$SESSION_NAME" "$DRY_REPO_TAR"
     printf 'colab upload -s %s %s /content/exact_ctx_prompts.tar.gz\n' "$SESSION_NAME" "$DRY_PROMPTS_TAR"
@@ -223,20 +335,62 @@ log_msg() {
   printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | scrub_stream | tee -a "$CLI_LOG"
 }
 
+colab_timeout_for_verb() {
+  case "${1:-}" in
+    new) printf '%s\n' "$NEW_TIMEOUT_SECONDS" ;;
+    sessions) printf '%s\n' "$SESSIONS_TIMEOUT_SECONDS" ;;
+    usage) printf '%s\n' "$USAGE_TIMEOUT_SECONDS" ;;
+    upload) printf '%s\n' "$UPLOAD_TIMEOUT_SECONDS" ;;
+    download) printf '%s\n' "$DOWNLOAD_TIMEOUT_SECONDS" ;;
+    stop) printf '%s\n' "$STOP_TIMEOUT_SECONDS" ;;
+    exec) printf '%s\n' "${EXEC_TIMEOUT_SECONDS:-$GATE_TIMEOUT_SECONDS}" ;;
+    *) printf '%s\n' "$SESSIONS_TIMEOUT_SECONDS" ;;
+  esac
+}
+
+colab_rc_is_timeout() {
+  local rc="${1:-0}"
+  [[ "$rc" -eq 124 || "$rc" -eq 137 ]]
+}
+
 run_colab() {
-  local out err_file err rc=0
+  local verb="${1:-}" verb_timeout out err_file err rc=0
+  verb_timeout="$(colab_timeout_for_verb "$verb")"
   err_file="$(mktemp)"
-  out="$(colab "$@" </dev/null 2>"$err_file")" || rc=$?
+  out="$(timeout --signal=TERM --kill-after="$COLAB_KILL_GRACE_SECONDS" "$verb_timeout" colab "$@" </dev/null 2>"$err_file")" || rc=$?
   err="$(cat "$err_file" 2>/dev/null || true)"
   rm -f "$err_file"
+  if colab_rc_is_timeout "$rc"; then
+    log_msg "COLAB_CALL_TIMEOUT verb=${verb:-unknown} timeout_s=$verb_timeout kill_grace_s=$COLAB_KILL_GRACE_SECONDS rc=$rc"
+  fi
   if [[ -n "$err" ]]; then
     printf '%s\n' "$err" | scrub_stream >> "$CLI_LOG"
   fi
-  if [[ -n "$out" ]] && [[ "${1:-}" != "sessions" ]]; then
+  if [[ -n "$out" ]] && [[ "$verb" != "sessions" ]]; then
     printf '%s\n' "$out" | scrub_stream >> "$CLI_LOG"
   fi
   printf '%s\n' "$out" | scrub_stream
   return $rc
+}
+
+read_usage_rate_count() {
+  local raw="" rc=0
+  raw="$(run_colab usage </dev/null)" || rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    printf -- '- -\n'
+    return "$rc"
+  fi
+  "$PYTHON_BIN" - "$raw" <<'PY'
+import re
+import sys
+
+text = sys.argv[1]
+rate_m = re.search(r"Usage rate:\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*hr", text, re.IGNORECASE)
+count_m = re.search(r"Active assignments:\s*([0-9]+)", text, re.IGNORECASE)
+rate_s = rate_m.group(1) if rate_m else "-"
+count_s = count_m.group(1) if count_m else "-"
+print(f"{rate_s} {count_s}")
+PY
 }
 
 S=""
@@ -299,9 +453,9 @@ fetch_results_once() {
       colab download -s "$1" "/content/udlab_run/vm_receipt.json" "$2/vm_receipt.json" </dev/null >/dev/null 2>&1 || true
     ' _ "$S" "$OUT_DIR" </dev/null || true
   else
-    timeout "$DOWNLOAD_TIMEOUT_SECONDS" colab download -s "$S" "/content/result.tar.gz" "$OUT_DIR/result.tar.gz" </dev/null >/dev/null 2>&1 || true
-    timeout "$DOWNLOAD_TIMEOUT_SECONDS" colab download -s "$S" "/content/vm_status.json" "$OUT_DIR/vm_status.json" </dev/null >/dev/null 2>&1 || true
-    timeout "$DOWNLOAD_TIMEOUT_SECONDS" colab download -s "$S" "/content/udlab_run/vm_receipt.json" "$OUT_DIR/vm_receipt.json" </dev/null >/dev/null 2>&1 || true
+    timeout --signal=TERM --kill-after="$COLAB_KILL_GRACE_SECONDS" "$DOWNLOAD_TIMEOUT_SECONDS" colab download -s "$S" "/content/result.tar.gz" "$OUT_DIR/result.tar.gz" </dev/null >/dev/null 2>&1 || true
+    timeout --signal=TERM --kill-after="$COLAB_KILL_GRACE_SECONDS" "$DOWNLOAD_TIMEOUT_SECONDS" colab download -s "$S" "/content/vm_status.json" "$OUT_DIR/vm_status.json" </dev/null >/dev/null 2>&1 || true
+    timeout --signal=TERM --kill-after="$COLAB_KILL_GRACE_SECONDS" "$DOWNLOAD_TIMEOUT_SECONDS" colab download -s "$S" "/content/udlab_run/vm_receipt.json" "$OUT_DIR/vm_receipt.json" </dev/null >/dev/null 2>&1 || true
   fi
   log_msg "FETCH_DONE session=$S"
   touch "$FETCH_DONE_MARKER"
@@ -621,7 +775,16 @@ log_msg "LOCK_ACQUIRED lock=$OPEN_LOCK"
 if [[ -x "$RECONCILE_SH" ]]; then
   COLAB_LOCK_DIR="$LOCK_DIR" "$RECONCILE_SH" --live </dev/null | scrub_stream >> "$CLI_LOG" || true
 fi
-PRE_SESSIONS="$(run_colab sessions </dev/null || true)"
+PRE_SESSIONS="$(run_colab sessions </dev/null)" || {
+  SESS_RC=$?
+  flock -u 9 || true
+  if colab_rc_is_timeout "$SESS_RC"; then
+    RUN_WHY="COLAB_SESSIONS_TIMEOUT: colab sessions timed out (${SESSIONS_TIMEOUT_SECONDS}s + ${COLAB_KILL_GRACE_SECONDS}s grace, rc=$SESS_RC)"
+    echo "$RUN_WHY" >&2
+    exit "$SESS_RC"
+  fi
+  PRE_SESSIONS=""
+}
 # Verified on 2026-11-02 (CPU session-smoke `smoke-01`), real `colab sessions` shapes:
 # - live session row: `[<SESSION>] <TOKEN> | <TOKEN>: <TOKEN> | <TOKEN>: <TOKEN> | <TOKEN>: <TOKEN>`
 # - empty list: `[colab] No active sessions found on server.`
@@ -633,8 +796,37 @@ if printf '%s\n' "$PRE_SESSIONS" | grep -Fq "[$SESSION_NAME]"; then
   echo "SESSION_NAME_IN_USE: session [$SESSION_NAME] already exists in colab sessions" >&2
   exit 1
 fi
-if ! run_colab new "${COLAB_NEW_FLAGS[@]+"${COLAB_NEW_FLAGS[@]}"}" -s "$SESSION_NAME" </dev/null >/dev/null; then
+PRE_ACCOUNT_RATE="0.0"
+if [[ "$MODE" != "stub" ]]; then
+  PRE_READ=""
+  PRE_COUNT=""
+  USAGE_RC=0
+  read -r PRE_READ PRE_COUNT <<< "$(read_usage_rate_count)" || USAGE_RC=$?
+  if colab_rc_is_timeout "$USAGE_RC"; then
+    flock -u 9 || true
+    RUN_WHY="COLAB_USAGE_TIMEOUT: pre-open colab usage timed out (${USAGE_TIMEOUT_SECONDS}s + ${COLAB_KILL_GRACE_SECONDS}s grace, rc=$USAGE_RC)"
+    echo "$RUN_WHY" >&2
+    exit "$USAGE_RC"
+  fi
+  if [[ "$PRE_READ" == "-" ]] || [[ -z "$PRE_READ" ]]; then
+    flock -u 9 || true
+    RUN_WHY="RATE_UNREAD: unable to read pre-open account usage rate from colab usage"
+    log_msg "RATE_UNREAD phase=pre_open"
+    echo "$RUN_WHY" >&2
+    exit 2
+  fi
+  PRE_ACCOUNT_RATE="$PRE_READ"
+  log_msg "USAGE_READ_PRE account_rate_uh=$PRE_ACCOUNT_RATE assignments=${PRE_COUNT:-unknown}"
+fi
+NEW_RC=0
+run_colab new "${COLAB_NEW_FLAGS[@]+"${COLAB_NEW_FLAGS[@]}"}" -s "$SESSION_NAME" </dev/null >/dev/null || NEW_RC=$?
+if [[ "$NEW_RC" -ne 0 ]]; then
   flock -u 9 || true
+  if colab_rc_is_timeout "$NEW_RC"; then
+    RUN_WHY="COLAB_NEW_TIMEOUT: colab new timed out for $SESSION_NAME (rc=$NEW_RC)"
+    echo "$RUN_WHY" >&2
+    exit "$NEW_RC"
+  fi
   RUN_WHY="colab new failed for $SESSION_NAME"
   exit 1
 fi
@@ -645,7 +837,123 @@ mkdir -p "$LOCK_DIR"
 printf '%s\n' "$MAIN" > "$LOCK_DIR/$S.lock"
 log_msg "SESSION_OPENED session=$S"
 
-GATE_OUT="$(timeout "$GATE_TIMEOUT_SECONDS" colab exec -s "$S" --env UDLAB_STEP=gate -f "$SCRIPT_DIR/vm_udlab.py" --timeout="$GATE_TIMEOUT_SECONDS" </dev/null 2>&1 | scrub_stream | tee -a "$CLI_LOG")" || {
+if [[ "$MODE" != "stub" ]]; then
+  SESS_MID_RC=0
+  MID_SESSIONS="$(run_colab sessions </dev/null)" || SESS_MID_RC=$?
+  if colab_rc_is_timeout "$SESS_MID_RC"; then
+    flock -u 9 || true
+    RUN_WHY="COLAB_SESSIONS_TIMEOUT: post-open colab sessions timed out for $S (rc=$SESS_MID_RC)"
+    echo "$RUN_WHY" >&2
+    exit "$SESS_MID_RC"
+  fi
+  if ! printf '%s\n' "$MID_SESSIONS" | grep -q "^\[$S\]"; then
+    flock -u 9 || true
+    RUN_WHY="colab sessions did not list [$S] after colab new"
+    exit 1
+  fi
+  SHAPE_CHECK_OUT=""
+  SHAPE_CHECK_RC=0
+  SHAPE_CHECK_OUT="$("$PYTHON_BIN" - "$MID_SESSIONS" "$S" "$CARD" "$EXPECTED_SESSION_SHAPE" <<'PY'
+import re
+import sys
+
+sessions_text, session_name, expected_card, expected_shape = sys.argv[1:5]
+row = None
+prefix = f"[{session_name}]"
+for line in sessions_text.splitlines():
+    if line.startswith(prefix):
+        row = line
+        break
+if row is None:
+    print("CARD_TYPE_UNKNOWN|session row missing")
+    raise SystemExit(2)
+
+hw_m = re.search(r"Hardware:\s*([^|]+)", row, re.IGNORECASE)
+shape_m = re.search(r"Shape:\s*([^|]+)", row, re.IGNORECASE)
+hw = hw_m.group(1).strip() if hw_m else ""
+shape = shape_m.group(1).strip() if shape_m else ""
+if not hw or not shape:
+    print(f"CARD_TYPE_UNKNOWN|missing Hardware/Shape in row (hw={hw!r}, shape={shape!r})")
+    raise SystemExit(2)
+if hw.upper() != expected_card.upper():
+    print(f"CARD_MISMATCH|requested {expected_card}, got Hardware: {hw}")
+    raise SystemExit(2)
+if shape.upper() != expected_shape.upper():
+    print(f"SHAPE_MISMATCH|requested Shape: {expected_shape}, got Shape: {shape}")
+    raise SystemExit(2)
+print(f"OK|{hw}|{shape}")
+PY
+)" || SHAPE_CHECK_RC=$?
+  if [[ "$SHAPE_CHECK_RC" -ne 0 ]]; then
+    flock -u 9 || true
+    RUN_WHY="${SHAPE_CHECK_OUT}"
+    log_msg "SESSION_SHAPE_REFUSED session=$S detail=$SHAPE_CHECK_OUT"
+    echo "$SHAPE_CHECK_OUT" >&2
+    exit 2
+  fi
+  log_msg "SESSION_SHAPE_VERIFIED session=$S detail=$SHAPE_CHECK_OUT"
+
+  LIVE_RATE_UNITS_PER_HOUR=""
+  PREV_WINDOW_RATE=""
+  PREV_POST_COUNT=""
+  RATE_POLL_ATTEMPT=0
+  while (( RATE_POLL_ATTEMPT < RATE_POLL_MAX_READS )); do
+    RATE_POLL_ATTEMPT=$(( RATE_POLL_ATTEMPT + 1 ))
+    POST_READ=""
+    POST_COUNT=""
+    POST_USAGE_RC=0
+    read -r POST_READ POST_COUNT <<< "$(read_usage_rate_count)" || POST_USAGE_RC=$?
+    if colab_rc_is_timeout "$POST_USAGE_RC"; then
+      flock -u 9 || true
+      RUN_WHY="COLAB_USAGE_TIMEOUT: post-open colab usage timed out on session $S (rc=$POST_USAGE_RC)"
+      echo "$RUN_WHY" >&2
+      exit "$POST_USAGE_RC"
+    fi
+    if [[ "$POST_READ" == "-" ]]; then POST_READ=""; fi
+    if [[ "$POST_COUNT" == "-" ]]; then POST_COUNT=""; fi
+    if [[ -n "$POST_READ" ]] && [[ "$POST_COUNT" =~ ^[0-9]+$ ]] && (( POST_COUNT > 0 )); then
+      WIN_READ="$("$PYTHON_BIN" -c "import sys; print(f'{max(0.0, float(sys.argv[1]) - float(sys.argv[2])):.4f}')" "$POST_READ" "$PRE_ACCOUNT_RATE")"
+      log_msg "USAGE_READ_POST session=$S attempt=${RATE_POLL_ATTEMPT}/${RATE_POLL_MAX_READS} account_rate_uh=$POST_READ assignments=$POST_COUNT window_rate_uh=$WIN_READ floor=$GPU_RATE_FLOOR"
+      if [[ -n "$PREV_WINDOW_RATE" ]] && [[ "$POST_COUNT" == "$PREV_POST_COUNT" ]] \
+        && "$PYTHON_BIN" -c "import sys; a, b, tol = map(float, sys.argv[1:]); sys.exit(0 if abs(a - b) <= tol + 1e-9 else 1)" "$WIN_READ" "$PREV_WINDOW_RATE" "$RATE_STABLE_TOLERANCE" \
+        && "$PYTHON_BIN" -c "import sys; a, b, fl = map(float, sys.argv[1:]); sys.exit(0 if a >= fl and b >= fl else 1)" "$WIN_READ" "$PREV_WINDOW_RATE" "$GPU_RATE_FLOOR"; then
+        LIVE_RATE_UNITS_PER_HOUR="$WIN_READ"
+        break
+      fi
+      PREV_WINDOW_RATE="$WIN_READ"
+      PREV_POST_COUNT="$POST_COUNT"
+    else
+      log_msg "USAGE_READ_POST session=$S attempt=${RATE_POLL_ATTEMPT}/${RATE_POLL_MAX_READS} not_yet account_rate_uh=${POST_READ:-unreadable} assignments=${POST_COUNT:-missing}"
+      PREV_WINDOW_RATE=""
+      PREV_POST_COUNT=""
+    fi
+    if (( RATE_POLL_ATTEMPT < RATE_POLL_MAX_READS )); then
+      sleep "$RATE_POLL_SLEEP_SECONDS"
+    fi
+  done
+
+  if [[ -z "$LIVE_RATE_UNITS_PER_HOUR" ]]; then
+    flock -u 9 || true
+    RUN_WHY="RATE_UNREAD: failed to obtain two consecutive stable colab usage reads >= ${GPU_RATE_FLOOR}/hr on session $S"
+    log_msg "RATE_UNREAD session=$S"
+    echo "$RUN_WHY" >&2
+    exit 2
+  fi
+  if ! "$PYTHON_BIN" -c "import sys; live, max_r = float(sys.argv[1]), float(sys.argv[2]); sys.exit(0 if live <= max_r + 1e-9 else 1)" "$LIVE_RATE_UNITS_PER_HOUR" "$MAX_RATE_UNITS_PER_HOUR"; then
+    flock -u 9 || true
+    RUN_WHY="RATE_ABOVE_MAX: live rate ${LIVE_RATE_UNITS_PER_HOUR}/hr exceeds --max-rate ${MAX_RATE_UNITS_PER_HOUR}/hr on session $S"
+    log_msg "RATE_ABOVE_MAX session=$S live_rate_uh=$LIVE_RATE_UNITS_PER_HOUR max_rate_uh=$MAX_RATE_UNITS_PER_HOUR"
+    echo "$RUN_WHY" >&2
+    exit 2
+  fi
+  RATE_UNITS_PER_HOUR="$("$PYTHON_BIN" -c "import sys; print(f'{max(float(sys.argv[1]), float(sys.argv[2])):g}')" "$MAX_RATE_UNITS_PER_HOUR" "$LIVE_RATE_UNITS_PER_HOUR")"
+  if [[ -z "${UDLAB_CAP_UNITS:-}" ]]; then
+    CAP_UNITS="$("$PYTHON_BIN" -c "import sys; w=float(sys.argv[1]); r=float(sys.argv[2]); print(f'{round(w * r / 3600.0, 4):g}')" "$WALL_SECONDS" "$RATE_UNITS_PER_HOUR")"
+  fi
+  log_msg "RATE_VERIFIED session=$S live_rate_uh=$LIVE_RATE_UNITS_PER_HOUR max_rate_uh=$MAX_RATE_UNITS_PER_HOUR effective_rate_uh=$RATE_UNITS_PER_HOUR cap_units=$CAP_UNITS"
+fi
+
+GATE_OUT="$(timeout --signal=TERM --kill-after="$COLAB_KILL_GRACE_SECONDS" "$GATE_TIMEOUT_SECONDS" colab exec -s "$S" --env UDLAB_STEP=gate -f "$SCRIPT_DIR/vm_udlab.py" --timeout="$GATE_TIMEOUT_SECONDS" </dev/null 2>&1 | scrub_stream | tee -a "$CLI_LOG")" || {
   flock -u 9 || true
   RUN_WHY="VM liveness gate failed on session $S"
   exit 1
@@ -671,14 +979,14 @@ rm -rf "$DEADLINE_MARKER" "$FETCH_CLAIM_DIR" "$FETCH_DONE_MARKER" "$OUT_DIR/.rig
   printf '%s RIG_DEADLINE_EXCEEDED session=%s wall_s=%s fetch_margin_s=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$S" "$WALL_SECONDS" "$FETCH_MARGIN" >> "$CLI_LOG"
   fetch_results_once "$WATCHDOG_FETCH_TIMEOUT"
   printf '%s WATCHDOG_STOP_SESSION session=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$S" >> "$CLI_LOG"
-  colab stop -s "$S" </dev/null >/dev/null 2>&1 || true
+  timeout --signal=TERM --kill-after="$COLAB_KILL_GRACE_SECONDS" "$STOP_TIMEOUT_SECONDS" colab stop -s "$S" </dev/null >/dev/null 2>&1 || true
   rm -f "$LOCK_DIR/$S.lock"
   touch "$OUT_DIR/.rig_stopped"
 ) </dev/null >/dev/null 2>&1 9>&- &
 WATCHDOG_PID="$!"
 
-timeout "$UPLOAD_TIMEOUT_SECONDS" colab upload -s "$S" "$REPO_TAR" "/content/repo_bundle.tar.gz" </dev/null 2>&1 | scrub_stream >> "$CLI_LOG"
-timeout "$UPLOAD_TIMEOUT_SECONDS" colab upload -s "$S" "$PROMPTS_TAR" "/content/exact_ctx_prompts.tar.gz" </dev/null 2>&1 | scrub_stream >> "$CLI_LOG"
+timeout --signal=TERM --kill-after="$COLAB_KILL_GRACE_SECONDS" "$UPLOAD_TIMEOUT_SECONDS" colab upload -s "$S" "$REPO_TAR" "/content/repo_bundle.tar.gz" </dev/null 2>&1 | scrub_stream >> "$CLI_LOG"
+timeout --signal=TERM --kill-after="$COLAB_KILL_GRACE_SECONDS" "$UPLOAD_TIMEOUT_SECONDS" colab upload -s "$S" "$PROMPTS_TAR" "/content/exact_ctx_prompts.tar.gz" </dev/null 2>&1 | scrub_stream >> "$CLI_LOG"
 cleanup_stage
 
 UPLOADED_RESUME_TAR=""
@@ -710,7 +1018,7 @@ with tarfile.open(tar_path, "w:gz") as tf:
         if p.is_file():
             tf.add(p, arcname=rel, recursive=False)
 PY
-    timeout "$UPLOAD_TIMEOUT_SECONDS" colab upload -s "$S" "$RESUME_TAR" "/content/resume_state.tar.gz" </dev/null 2>&1 | scrub_stream >> "$CLI_LOG"
+    timeout --signal=TERM --kill-after="$COLAB_KILL_GRACE_SECONDS" "$UPLOAD_TIMEOUT_SECONDS" colab upload -s "$S" "$RESUME_TAR" "/content/resume_state.tar.gz" </dev/null 2>&1 | scrub_stream >> "$CLI_LOG"
     rm -f "$RESUME_TAR"
     UPLOADED_RESUME_TAR="/content/resume_state.tar.gz"
   fi
@@ -835,8 +1143,7 @@ sys.path.insert(0, str(repo_root / "scripts" / "colab"))
 import vm_udlab
 
 vm_udlab.validate_tar_file(tar_path)
-with tarfile.open(tar_path, "r:*") as tf:
-    tf.extractall(extract_dir)
+vm_udlab.safe_extract_tar(tar_path, extract_dir)
 
 prompt_line_hashes: list[str] = []
 receipt_file = extract_dir / "vm_receipt.json"

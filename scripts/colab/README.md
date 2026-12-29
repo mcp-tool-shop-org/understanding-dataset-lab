@@ -8,7 +8,7 @@ Per-window Google Colab launcher (`launch.sh`) and VM runner (`vm_udlab.py`) for
   ```bash
   bash scripts/colab/launch.sh --session-smoke --out-dir runs/smoke-window --run-id smoke-01
   ```
-- **Dry command listing** (prints every `colab` command line in order with resolved session name, files, and timeouts):
+- **Dry command listing** (prints every `colab` command line in order with resolved session name, files, and timeouts; `--dry` and `--dry-run` are aliases):
   ```bash
   bash scripts/colab/launch.sh --stub --dry --out-dir runs/stub-window --run-id stub-window-01
   ```
@@ -17,10 +17,10 @@ Per-window Google Colab launcher (`launch.sh`) and VM runner (`vm_udlab.py`) for
   UDLAB_EXACT_CTX_PROMPTS=/path/to/exact_ctx_prompts \
     bash scripts/colab/launch.sh --stub --out-dir runs/stub-window --run-id stub-window-01
   ```
-- **GPU writer rung** (`--gpu A100`, `--writer ollama`, 5400s wall cap, 7.95 Colab compute units):
+- **GPU writer rung** (`--gpu A100`, `--writer ollama`, 5400s wall cap; requires explicit `--max-rate` and `--shape standard|high-mem`, verified live against `colab sessions` and `colab usage` before releasing the open lock):
   ```bash
   UDLAB_EXACT_CTX_PROMPTS=/path/to/exact_ctx_prompts \
-    bash scripts/colab/launch.sh --grant-id <grant-id> --out-dir runs/gpu-window --run-id gpu-window-01
+    bash scripts/colab/launch.sh --grant-id <grant-id> --max-rate <units-per-hr> --shape high-mem --out-dir runs/gpu-window --run-id gpu-window-01
   ```
 
 ## Limits

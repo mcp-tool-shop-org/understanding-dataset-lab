@@ -21,6 +21,7 @@ import json
 import math
 import os
 from pathlib import Path
+import posixpath
 import random
 import re
 import signal
@@ -29,10 +30,21 @@ import subprocess
 import sys
 import time
 from typing import Any, Literal
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 import urllib.error
 import urllib.request
 
+from udlab_generator.errors import (
+    DigestMismatchRefusalError,
+    ExactCountRequiredError,
+    GpuGrantRequiredError,
+    LoopbackRedirectRefusalError,
+    LoopbackUrlRefusalError,
+    ModelMissingRefusalError,
+    PullForbiddenRefusalError,
+    TokenizerBlobPinRefusalError,
+    UdlabError,
+)
 from udlab_generator.keys import ScenarioKeys, compute_scenario_keys
 from udlab_generator.world import (
     AGENT_NAME_POOLS,
@@ -367,8 +379,13 @@ class ProseRefusalRecord:
 VALID_FAILURE_KINDS: frozenset[str] = frozenset({"absent", "altered", "false"})
 
 
-class RenderCheckError(ValueError):
+class RenderCheckError(UdlabError, ValueError):
     """Raised when rendered scenario prose fails any check (a)-(d) or writer constraint."""
+
+    default_code = "RENDER_CHECK"
+    default_hint = (
+        "Inspect the failing check_id in generations.jsonl or run `udlab-gen --recheck <dir>` offline."
+    )
 
     def __init__(
         self,
@@ -385,6 +402,8 @@ class RenderCheckError(ValueError):
         event_variant: str | None = None,
         goal_mode: str = DEFAULT_GOAL_MODE,
         rule_id: str | None = None,
+        code: str | None = None,
+        hint: str | None = None,
     ) -> None:
         if failure_kind not in VALID_FAILURE_KINDS:
             raise ValueError(f"failure_kind must be one of {sorted(VALID_FAILURE_KINDS)}, got {failure_kind!r}")
@@ -408,7 +427,12 @@ class RenderCheckError(ValueError):
         self.failing_sentence_length = failing_sentence_length
         self.failure_kind = failure_kind
         sanitized = self._format_safe_str()
-        super().__init__(sanitized)
+        super().__init__(
+            sanitized,
+            code=code or (check_id.upper() if check_id else self.default_code),
+            hint=hint,
+            exit_code=1,
+        )
 
     def _format_safe_str(self) -> str:
         base_summary = format_non_sealed_refusal_reason(
@@ -433,8 +457,13 @@ class RenderCheckError(ValueError):
         return self._format_safe_str()
 
 
-class ForbiddenModelCallError(RuntimeError):
+class ForbiddenModelCallError(UdlabError, RuntimeError):
     """Raised if any code attempts a real `/api/chat` or live model call in CPU-only mock mode."""
+
+    default_code = "FORBIDDEN_MODEL_CALL"
+    default_hint = (
+        "CPU mock mode forbids live Ollama /api/chat calls; pass `--writer ollama` with a GPU grant for live generation."
+    )
 
 
 @dataclass(frozen=True)
@@ -8016,7 +8045,7 @@ class LlamaTokenizeCounter:
     def verify_pinned_digest(self, model_layer_digest: str) -> None:
         """Refuse a blob whose name does not carry the pinned model-layer digest."""
         if self.gguf_digest != model_layer_digest:
-            raise ValueError(
+            raise TokenizerBlobPinRefusalError(
                 f"REFUSED (TOKENIZER_BLOB_PIN): GGUF blob {self.gguf_path.name!r} is not the pinned model layer "
                 f"sha256-{model_layer_digest}."
             )
@@ -8069,19 +8098,111 @@ def count_prompt_tokens_exact(
     return int(counter(render_ollama_qwen35_prompt(messages, think=think)))
 
 
+_PROXY_ENV_VARS: tuple[str, ...] = (
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "NO_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+    "no_proxy",
+)
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Fail-closed redirect handler that closes the response and refuses every 3xx redirect."""
+
+    def http_error_302(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: Any,
+        headers: Any,
+    ) -> Any:
+        if fp is not None:
+            try:
+                fp.close()
+            except Exception:
+                pass
+        raise LoopbackRedirectRefusalError(
+            f"REFUSED (REDIRECT_FORBIDDEN): Loopback Ollama transport refused HTTP {code} redirect for {req.full_url!r}."
+        )
+
+    http_error_301 = http_error_302
+    http_error_303 = http_error_302
+    http_error_307 = http_error_302
+    http_error_308 = http_error_302
+
+
+_LOOPBACK_HTTP_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}),
+    _NoRedirectHandler(),
+)
+
+
+def _is_pull_api_path(url: str) -> bool:
+    """Return True if the percent-decoded, normalized URL path targets Ollama `/api/pull`."""
+    parsed = urlparse(url.strip())
+    raw_path = parsed.path or ""
+    if not raw_path:
+        return False
+    decoded_path = unquote(raw_path)
+    norm_path = posixpath.normpath(decoded_path).lower()
+    return norm_path == "/api/pull" or norm_path.startswith("/api/pull/")
+
+
 def require_loopback_ollama_url(url: str) -> str:
     """Enforce loopback-only Ollama endpoint: only plain `http://127.0.0.1:<port>` is permitted."""
-    raw = url.strip() if isinstance(url, str) else ""
+    if not isinstance(url, str):
+        raise LoopbackUrlRefusalError(
+            f"REFUSED (NON_LOOPBACK_URL): Ollama endpoint must be plain http://{LOOPBACK_HOST}:<port> on the loopback, got {url!r}."
+        )
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url):
+        raise LoopbackUrlRefusalError(
+            f"REFUSED (NON_LOOPBACK_URL): Ollama endpoint contains forbidden control characters: {url!r}."
+        )
+    raw = url.strip()
+    if not raw or any(ch.isspace() for ch in raw):
+        raise LoopbackUrlRefusalError(
+            f"REFUSED (NON_LOOPBACK_URL): Ollama endpoint must be plain http://{LOOPBACK_HOST}:<port> on the loopback, got {url!r}."
+        )
     parsed = urlparse(raw)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise LoopbackUrlRefusalError(
+            f"REFUSED (NON_LOOPBACK_URL): Ollama endpoint has invalid port: {url!r}."
+        ) from exc
     if (
         parsed.scheme != "http"
         or parsed.hostname != LOOPBACK_HOST
-        or parsed.port is None
+        or port is None
+        or port < 1
+        or port > 65535
         or parsed.username is not None
         or parsed.password is not None
+        or parsed.params
+        or parsed.query
+        or parsed.fragment
     ):
-        raise ValueError(
+        raise LoopbackUrlRefusalError(
             f"REFUSED (NON_LOOPBACK_URL): Ollama endpoint must be plain http://{LOOPBACK_HOST}:<port> on the loopback, got {url!r}."
+        )
+    raw_path = parsed.path or ""
+    decoded_path = unquote(raw_path)
+    raw_lower = raw_path.lower()
+    if (
+        "\\" in raw_path
+        or "\\" in decoded_path
+        or "%2e" in raw_lower
+        or "%5c" in raw_lower
+        or ".." in raw_path.split("/")
+        or ".." in decoded_path.split("/")
+    ):
+        raise LoopbackUrlRefusalError(
+            f"REFUSED (NON_LOOPBACK_URL): Ollama endpoint path contains forbidden traversal sequence: {url!r}."
         )
     return raw.rstrip("/")
 
@@ -8093,8 +8214,10 @@ def default_ollama_http_transport(
 ) -> dict[str, Any]:
     """Default loopback-only HTTP transport for Ollama `/api/tags`, `/api/version`, and `/api/chat`."""
     require_loopback_ollama_url(url)
-    if url.endswith("/api/pull"):
-        raise ValueError(f"REFUSED (PULL_FORBIDDEN): Auto-pull is forbidden ({method} {url}).")
+    if _is_pull_api_path(url):
+        raise PullForbiddenRefusalError(
+            f"REFUSED (PULL_FORBIDDEN): Auto-pull is forbidden ({method} {url})."
+        )
     data = (
         json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         if body is not None
@@ -8105,8 +8228,10 @@ def default_ollama_http_transport(
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=600) as resp:  # noqa: S310 - loopback verified above
+        with _LOOPBACK_HTTP_OPENER.open(req, timeout=600) as resp:  # noqa: S310 - loopback, proxy-free, no-redirect verified above
             raw_bytes = resp.read()
+    except UdlabError:
+        raise
     except (urllib.error.URLError, OSError) as exc:
         raise RuntimeError(f"Loopback Ollama request failed ({method} {url}): {exc}") from exc
 
@@ -8146,14 +8271,14 @@ def verify_local_ollama_model_digest(
         None,
     )
     if entry is None:
-        raise ValueError(
+        raise ModelMissingRefusalError(
             f"REFUSED (MODEL_MISSING): Pinned model '{ollama_tag}' is not present in local Ollama at {tags_url}. Auto-pull is forbidden."
         )
 
     got_digest = str(entry.get("digest") or "").strip().lower().removeprefix("sha256:")
     norm_expected = expected_digest.strip().lower().removeprefix("sha256:")
     if got_digest != norm_expected:
-        raise ValueError(
+        raise DigestMismatchRefusalError(
             f"REFUSED (DIGEST_MISMATCH): Local Ollama model '{ollama_tag}' has digest '{got_digest}', "
             f"which differs from pinned manifest_digest '{norm_expected}'."
         )
@@ -8374,6 +8499,8 @@ def start_owned_ollama_server(
     require_loopback_ollama_url(base_url)
 
     env = dict(os.environ)
+    for proxy_var in _PROXY_ENV_VARS:
+        env.pop(proxy_var, None)
     env["OLLAMA_HOST"] = host
     if ollama_models_dir is not None:
         env["OLLAMA_MODELS"] = str(ollama_models_dir)
@@ -8963,22 +9090,42 @@ class OllamaUnloadRecord:
         }
 
 
-class VramHaltError(RuntimeError):
+class VramHaltError(UdlabError, RuntimeError):
     """Raised when GPU VRAM usage exceeds `vram_halt_mib` and the owned server PID tree is killed."""
+
+    default_code = "VRAM_HALT_EXCEEDED"
+    default_hint = (
+        "Free GPU VRAM, lower `--max-num-ctx` or `--num-predict`, or adjust `--vram-halt-mib` within hardware limits."
+    )
 
 
 class LengthStopRefusalError(RenderCheckError):
     """Raised when an Ollama `/api/chat` call terminates with `done_reason == 'length'`."""
 
+    default_code = "LENGTH_STOP"
+    default_hint = (
+        "Increase `--num-predict` or disable `--think` so the writer finishes with `done_reason='stop'`."
+    )
+
     def __init__(self, message: str) -> None:
-        super().__init__(message, check_id="length_stop")
+        super().__init__(message, check_id="length_stop", code=self.default_code, hint=self.default_hint)
 
 
 class MaxNumCtxRefusalError(RenderCheckError):
     """Raised when a writer call requires `num_ctx > max_num_ctx`."""
 
+    default_code = "MAX_NUM_CTX_CAP"
+    default_hint = (
+        f"Keep `--max-num-ctx` at or below {DEFAULT_WRITER_MAX_NUM_CTX} (the hard VRAM ceiling)."
+    )
+
     def __init__(self, message: str) -> None:
-        super().__init__(message, check_id="max_num_ctx_exceeded")
+        super().__init__(
+            message,
+            check_id="max_num_ctx_exceeded",
+            code=self.default_code,
+            hint=self.default_hint,
+        )
 
 
 class CtxOverCapRefusalError(MaxNumCtxRefusalError):
@@ -8986,8 +9133,19 @@ class CtxOverCapRefusalError(MaxNumCtxRefusalError):
     never raises it: the rendering is recorded as `c_ctx_over_cap` and the run continues. It is raised only when a
     caller forbids refusal (`allow_refusal=False`)."""
 
+    default_code = "CTX_OVER_CAP"
+    default_hint = (
+        "Reduce `--num-predict`, disable `--think`, or use `--constraint-layout table` so prompt + output fit inside `--max-num-ctx`."
+    )
+
     def __init__(self, message: str) -> None:
-        RenderCheckError.__init__(self, message, check_id=CTX_OVER_CAP_CHECK_ID)
+        RenderCheckError.__init__(
+            self,
+            message,
+            check_id=CTX_OVER_CAP_CHECK_ID,
+            code=self.default_code,
+            hint=self.default_hint,
+        )
 
 
 class GpuGuardMonitor:
@@ -9065,8 +9223,8 @@ class GpuGuardMonitor:
             if self._halted and not is_unload:
                 self._trigger_halt(self._peak_vram_mib)
             require_loopback_ollama_url(url)
-            if url.endswith("/api/pull"):
-                raise ValueError(
+            if _is_pull_api_path(url):
+                raise PullForbiddenRefusalError(
                     f"REFUSED (PULL_FORBIDDEN): Auto-pull is forbidden ({method} {url}); refuse when the pinned writer digest is missing."
                 )
             if method.upper() == "POST" and url.endswith("/api/chat") and not is_unload:
@@ -9925,7 +10083,7 @@ class OllamaWriter:
         is_real_transport = http_transport is None or http_transport is default_ollama_http_transport
         resolved_grant = (grant_id or os.environ.get("UDLAB_GPU_GRANT_ID") or "").strip()
         if is_real_transport and not resolved_grant:
-            raise PermissionError(
+            raise GpuGrantRequiredError(
                 "REFUSED (GPU_GRANT_REQUIRED): Refused to run OllamaWriter with live HTTP transport "
                 "without an explicit GPU grant id (--grant-id or UDLAB_GPU_GRANT_ID)."
             )
@@ -9934,7 +10092,7 @@ class OllamaWriter:
         # --writer-gguf, or UDLAB_LLAMA_TOKENIZE and UDLAB_WRITER_GGUF). A fake transport (CPU tests) may run
         # without one, on the bytes/3 estimate.
         if is_real_transport and prompt_token_counter is None:
-            raise PermissionError(
+            raise ExactCountRequiredError(
                 "REFUSED (EXACT_COUNT_REQUIRED): Refused to run OllamaWriter with live HTTP transport without "
                 "the exact prompt-token counter (--llama-tokenize and --writer-gguf, or UDLAB_LLAMA_TOKENIZE "
                 "and UDLAB_WRITER_GGUF)."

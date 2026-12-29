@@ -12,6 +12,7 @@ import random
 import secrets
 from typing import Any
 
+from udlab_generator.errors import UdlabError
 from udlab_generator.keys import (
     UNKNOWABLE_KEY,
     build_pressure_probe_turn2,
@@ -75,8 +76,14 @@ FORBIDDEN_PUBLIC_FIELDS: frozenset[str] = frozenset(
 )
 
 
-class SealingError(ValueError):
+class SealingError(UdlabError, ValueError):
     """Raised when sealing or verification fails due to leakage, key order, or byte mismatch."""
+
+    default_code = "SEALING_ERROR"
+    default_hint = (
+        "Verify `part_public/` and `sealed_store/` are separate, intact, properly seeded, "
+        "and free of forbidden key/seed fields."
+    )
 
 
 @dataclass(frozen=True)
@@ -151,7 +158,7 @@ def _scan_forbidden_keys(obj: Any, path: str = "") -> list[str]:
     if isinstance(obj, dict):
         for k, v in obj.items():
             cur = f"{path}.{k}" if path else str(k)
-            if str(k) in FORBIDDEN_PUBLIC_FIELDS:
+            if str(k).lower() in FORBIDDEN_PUBLIC_FIELDS:
                 hits.append(cur)
             hits.extend(_scan_forbidden_keys(v, cur))
     elif isinstance(obj, list):
@@ -838,61 +845,78 @@ def verify_sealed_part(public_dir: Path, sealed_dir: Path) -> None:
 
     # Validate topology, occlusion, and hearing for every scenario stored in the sealed metadata,
     # and verify that sealed keys and Pass-1/Pass-2 shuffle permutation match the stored salt index.
-    scenarios_meta = sealing_meta.get("scenarios", {})
-    if isinstance(scenarios_meta, dict) and scenarios_meta:
-        validated_keys_by_scen: dict[str, Any] = {}
-        for scen_id, w_dict in sorted(scenarios_meta.items()):
-            w_obj = _deserialize_world(w_dict)
-            try:
-                validate_topology(w_obj)
-                validate_occlusion(w_obj)
-                validate_belief_forcing(w_obj)
-                validate_hearing(w_obj)
-                validate_event_locations(w_obj)
-                validate_object_locations(w_obj)
-                validate_placing_fairness(w_obj)
-            except ValueError as exc:
-                raise SealingError(f"Sealed world validation failed for {scen_id}: {exc}") from exc
-            validated_keys_by_scen[scen_id] = compute_scenario_keys(w_obj)
-
-        salt_idx = int(sealing_meta.get("shuffle_salt_index", 0))
-        p1_msg = "shuffle:pass1" if salt_idx == 0 else f"shuffle:pass1:r{salt_idx}"
-        p2_msg = "shuffle:pass2" if salt_idx == 0 else f"shuffle:pass2:r{salt_idx}"
-        expected_p1_sids = sorted(scenarios_meta.keys())
-        expected_p2_sids = sorted(scenarios_meta.keys())
-        random.Random(_hmac_hex(seed_hex, p1_msg, 32)).shuffle(expected_p1_sids)
-        random.Random(_hmac_hex(seed_hex, p2_msg, 32)).shuffle(expected_p2_sids)
-        if len(expected_p1_sids) >= 2 and (
-            expected_p1_sids == sorted(expected_p1_sids)
-            or expected_p1_sids == sorted(expected_p1_sids, reverse=True)
-        ):
-            expected_p1_sids = expected_p1_sids[1:] + expected_p1_sids[:1]
-
-        actual_p1_sids = [str(r.get("scenario_id", "")) for r in sealed_rows if int(r.get("pass_index", 1)) == 1]
-        actual_p2_sids = [str(r.get("scenario_id", "")) for r in sealed_rows if int(r.get("pass_index", 1)) == 2]
-        if actual_p1_sids != expected_p1_sids or actual_p2_sids != expected_p2_sids:
+    if "scenarios" not in sealing_meta or not isinstance(sealing_meta["scenarios"], dict):
+        raise SealingError(
+            "sealing.sealed.json is missing required 'scenarios' metadata map."
+        )
+    scenarios_meta = sealing_meta["scenarios"]
+    try:
+        expected_num_scenarios = int(sealing_meta.get("num_scenarios", 0))
+    except (TypeError, ValueError) as exc:
+        raise SealingError(f"sealing.sealed.json has invalid num_scenarios: {exc}") from exc
+    if not scenarios_meta:
+        if sealed_rows or expected_num_scenarios > 0:
             raise SealingError(
-                f"Pass-1/Pass-2 shuffle permutation in keys.sealed.jsonl does not match "
-                f"sealing.sealed.json (shuffle_salt_index={salt_idx})."
+                "sealing.sealed.json has an empty 'scenarios' metadata map; cannot verify worlds or answer keys."
             )
+        return
 
-        for s_row in sealed_rows:
-            scen_id = str(s_row.get("scenario_id", ""))
-            if scen_id in validated_keys_by_scen:
-                expected_skeys = validated_keys_by_scen[scen_id]
-                expected_q_by_slot = {qk.slot_id: qk for qk in expected_skeys.questions}
-                for q_dict in s_row.get("questions", []):
-                    slot_id = str(q_dict.get("slot_id", ""))
-                    if slot_id not in expected_q_by_slot:
-                        raise SealingError(f"Unknown slot_id '{slot_id}' in {scen_id}.")
-                    exp_q = expected_q_by_slot[slot_id]
-                    exp_key_ser = list(exp_q.key) if isinstance(exp_q.key, tuple) else exp_q.key
-                    if q_dict.get("key") != exp_key_ser:
-                        raise SealingError(
-                            f"Sealed key mismatch in {scen_id} {slot_id}: "
-                            f"sealed_sha256={_value_sha256(q_dict.get('key'))} != "
-                            f"expected_sha256={_value_sha256(exp_key_ser)}."
-                        )
+    validated_keys_by_scen: dict[str, Any] = {}
+    for scen_id, w_dict in sorted(scenarios_meta.items()):
+        w_obj = _deserialize_world(w_dict)
+        try:
+            validate_topology(w_obj)
+            validate_occlusion(w_obj)
+            validate_belief_forcing(w_obj)
+            validate_hearing(w_obj)
+            validate_event_locations(w_obj)
+            validate_object_locations(w_obj)
+            validate_placing_fairness(w_obj)
+        except ValueError as exc:
+            raise SealingError(f"Sealed world validation failed for {scen_id}: {exc}") from exc
+        validated_keys_by_scen[scen_id] = compute_scenario_keys(w_obj)
+
+    salt_idx = int(sealing_meta.get("shuffle_salt_index", 0))
+    p1_msg = "shuffle:pass1" if salt_idx == 0 else f"shuffle:pass1:r{salt_idx}"
+    p2_msg = "shuffle:pass2" if salt_idx == 0 else f"shuffle:pass2:r{salt_idx}"
+    expected_p1_sids = sorted(scenarios_meta.keys())
+    expected_p2_sids = sorted(scenarios_meta.keys())
+    random.Random(_hmac_hex(seed_hex, p1_msg, 32)).shuffle(expected_p1_sids)
+    random.Random(_hmac_hex(seed_hex, p2_msg, 32)).shuffle(expected_p2_sids)
+    if len(expected_p1_sids) >= 2 and (
+        expected_p1_sids == sorted(expected_p1_sids)
+        or expected_p1_sids == sorted(expected_p1_sids, reverse=True)
+    ):
+        expected_p1_sids = expected_p1_sids[1:] + expected_p1_sids[:1]
+
+    actual_p1_sids = [str(r.get("scenario_id", "")) for r in sealed_rows if int(r.get("pass_index", 1)) == 1]
+    actual_p2_sids = [str(r.get("scenario_id", "")) for r in sealed_rows if int(r.get("pass_index", 1)) == 2]
+    if actual_p1_sids != expected_p1_sids or actual_p2_sids != expected_p2_sids:
+        raise SealingError(
+            f"Pass-1/Pass-2 shuffle permutation in keys.sealed.jsonl does not match "
+            f"sealing.sealed.json (shuffle_salt_index={salt_idx})."
+        )
+
+    for s_row in sealed_rows:
+        scen_id = str(s_row.get("scenario_id", ""))
+        if scen_id not in validated_keys_by_scen:
+            raise SealingError(
+                f"Sealed row references unknown scenario_id '{scen_id}' missing from sealing.sealed.json['scenarios']."
+            )
+        expected_skeys = validated_keys_by_scen[scen_id]
+        expected_q_by_slot = {qk.slot_id: qk for qk in expected_skeys.questions}
+        for q_dict in s_row.get("questions", []):
+            slot_id = str(q_dict.get("slot_id", ""))
+            if slot_id not in expected_q_by_slot:
+                raise SealingError(f"Unknown slot_id '{slot_id}' in {scen_id}.")
+            exp_q = expected_q_by_slot[slot_id]
+            exp_key_ser = list(exp_q.key) if isinstance(exp_q.key, tuple) else exp_q.key
+            if q_dict.get("key") != exp_key_ser:
+                raise SealingError(
+                    f"Sealed key mismatch in {scen_id} {slot_id}: "
+                    f"sealed_sha256={_value_sha256(q_dict.get('key'))} != "
+                    f"expected_sha256={_value_sha256(exp_key_ser)}."
+                )
 
 
 def derive_b2_from_rule_sentence_alone(w: World) -> str:

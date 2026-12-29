@@ -39,6 +39,7 @@ from udlab_generator.shape_templates import (
 )
 from udlab_generator.stage5_pipeline import (
     STAGE5_ASSIGNED_VARIANTS,
+    STAGE5_HASHED_MODULES,
     STAGE5_RUN_RECORD_FILENAME,
     STAGE5_RUNG_RULE,
     STAGE5_SCHEMA_VERSION,
@@ -179,7 +180,7 @@ def _assert_valid_stage5_record_schema(rec: Mapping[str, Any]) -> None:
         isinstance(rec["seed_bank_size"], int) and not isinstance(rec["seed_bank_size"], bool)
     )
     assert isinstance(rec["module_sha256s"], dict)
-    assert set(rec["module_sha256s"].keys()) == {"render.py", "shape_templates.py", "rewrite.py"}
+    assert set(rec["module_sha256s"].keys()) == set(STAGE5_HASHED_MODULES)
     assert isinstance(rec["model_calls_by_endpoint"], dict)
     for ep_k, ep_cnt in rec["model_calls_by_endpoint"].items():
         assert isinstance(ep_k, str) and ep_k.startswith(("http://", "https://"))
@@ -1810,7 +1811,7 @@ def test_21_addendum2_item10_resume_refuses_on_env_drift(tmp_path: Path) -> None
         )
     assert "max_num_ctx" in exc_ctx.value.drifted_fields
 
-    # 2. Record mutation drift: model, model_digest, ollama_version, and each of render.py / shape_templates.py / rewrite.py
+    # 2. Record mutation drift: model, model_digest, ollama_version, and every hashed module in STAGE5_HASHED_MODULES
     mutations: list[tuple[str, Callable[[dict[str, Any]], None]]] = [
         ("engine.model", lambda d: d["engine"].__setitem__("model", "other:model")),
         ("engine.model_digest", lambda d: d["engine"].__setitem__("model_digest", hashlib.sha256(b"drift-digest").hexdigest())),
@@ -1818,6 +1819,11 @@ def test_21_addendum2_item10_resume_refuses_on_env_drift(tmp_path: Path) -> None
         ("module_sha256s.render.py", lambda d: d["module_sha256s"].__setitem__("render.py", hashlib.sha256(b"drift-render").hexdigest())),
         ("module_sha256s.shape_templates.py", lambda d: d["module_sha256s"].__setitem__("shape_templates.py", hashlib.sha256(b"drift-templates").hexdigest())),
         ("module_sha256s.rewrite.py", lambda d: d["module_sha256s"].__setitem__("rewrite.py", hashlib.sha256(b"drift-rewrite").hexdigest())),
+        ("module_sha256s.stage5_pipeline.py", lambda d: d["module_sha256s"].__setitem__("stage5_pipeline.py", hashlib.sha256(b"drift-stage5").hexdigest())),
+        ("module_sha256s.world.py", lambda d: d["module_sha256s"].__setitem__("world.py", hashlib.sha256(b"drift-world").hexdigest())),
+        ("module_sha256s.keys.py", lambda d: d["module_sha256s"].__setitem__("keys.py", hashlib.sha256(b"drift-keys").hexdigest())),
+        ("module_sha256s.sealing.py", lambda d: d["module_sha256s"].__setitem__("sealing.py", hashlib.sha256(b"drift-sealing").hexdigest())),
+        ("module_sha256s.sealing.py", lambda d: d["module_sha256s"].pop("sealing.py", None)),
     ]
     for expected_field, mutator in mutations:
         tampered = json.loads(json.dumps(orig_rec))
@@ -2162,11 +2168,12 @@ def test_26_u4_fix1_f2_ollama_version_drift_refusal_on_real_writer_path(
 def test_27_u4_fix1_f1_error_handler_scoped_to_stage5_only(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """U4-fix1 Item 2 (F1): `except (Stage5PipelineError, MaxNumCtxRefusalError)` applies only to `--stage5`; non-stage5 runs with `max_num_ctx` over the cap behave identically to base `f6277c6d`."""
+    """UDL07 structured CLI refusal contract: `MaxNumCtxRefusalError` preserves its `REFUSED (MAX_NUM_CTX_CAP)`
+    reason and hint outside `--stage5`, and `UdlabError` refusals emit structured exit-1 errors instead of escaping."""
     over_cap = DEFAULT_WRITER_MAX_NUM_CTX + 1
 
-    # 1. Direct call to build_and_probe_dataset propagates MaxNumCtxRefusalError
-    with pytest.raises(MaxNumCtxRefusalError, match="MAX_NUM_CTX_CAP"):
+    # 1. Direct call to build_and_probe_dataset propagates MaxNumCtxRefusalError with structured fields
+    with pytest.raises(MaxNumCtxRefusalError, match="MAX_NUM_CTX_CAP") as direct_exc:
         build_and_probe_dataset(
             count=1,
             base_seed=20261030,
@@ -2174,9 +2181,11 @@ def test_27_u4_fix1_f1_error_handler_scoped_to_stage5_only(
             writer_kind="mock",
             max_num_ctx=over_cap,
         )
+    assert direct_exc.value.code == "MAX_NUM_CTX_CAP"
+    assert direct_exc.value.exit_code == 1
+    assert direct_exc.value.hint
 
-    # 2. CLI main() on non-stage5 mode hits the existing `except RenderCheckError` handler (at base f6277c6d),
-    # printing `format_non_sealed_refusal_reason(check_id="max_num_ctx_exceeded", ...)` and returning 1.
+    # 2. CLI main() on non-stage5 mode preserves `REFUSED (MAX_NUM_CTX_CAP)` + hint and returns exit 1
     rc = cli_mod.main(
         [
             "--count",
@@ -2193,29 +2202,31 @@ def test_27_u4_fix1_f1_error_handler_scoped_to_stage5_only(
     )
     captured = capsys.readouterr()
     assert rc == 1
-    assert (
-        captured.err.strip()
-        == "max_num_ctx_exceeded: event_index=None event_kind=None failing_sentence_sha256= failing_sentence_offset=None failing_sentence_length=None"
-    )
+    assert "REFUSED (MAX_NUM_CTX_CAP)" in captured.err
+    assert str(DEFAULT_WRITER_MAX_NUM_CTX) in captured.err
+    assert "hint:" in captured.err
 
-    # 3. Verify that Stage5PipelineError is NOT caught by main() when --stage5 is False
+    # 3. UdlabError refusals (including Stage5PipelineError subclasses) emit structured exit-1 output in main()
     def _raise_stage5_err(*args: Any, **kwargs: Any) -> Any:
-        raise Stage5ResumeNoPlanSeedError("unexpected stage5 error outside stage5")
+        raise Stage5ResumeNoPlanSeedError("STAGE5_RESUME_NO_PLAN_SEED: structured refusal")
 
     monkeypatch.setattr(cli_mod, "build_and_probe_dataset", _raise_stage5_err)
-    with pytest.raises(Stage5ResumeNoPlanSeedError, match="unexpected stage5 error outside stage5"):
-        cli_mod.main(
-            [
-                "--count",
-                "1",
-                "--seed",
-                "20261030",
-                "--writer",
-                "mock",
-                "--out-dir",
-                str(tmp_path / "non_stage5_unhandled"),
-            ]
-        )
+    rc_s5 = cli_mod.main(
+        [
+            "--count",
+            "1",
+            "--seed",
+            "20261030",
+            "--writer",
+            "mock",
+            "--out-dir",
+            str(tmp_path / "non_stage5_structured"),
+        ]
+    )
+    err_s5 = capsys.readouterr().err
+    assert rc_s5 == 1
+    assert "STAGE5_RESUME_NO_PLAN_SEED" in err_s5
+    assert "hint:" in err_s5
 
 
 def _make_fake_owned_server_stage5_harness(
@@ -2522,12 +2533,13 @@ def test_30_step_timings_in_record_and_mirrored_in_status_with_fake_clock(
 
 
 def test_31_colab_launch_reconcile_default_empty_and_no_rnd_local_in_tracked_files() -> None:
-    """Card 2026-11-03 Item 5: `scripts/colab/launch.sh:104` defaults `RECONCILE_SH` to empty, keeps the `-x` check, and no tracked file outside leak-guard tests contains the private workspace marker."""
+    """Card 2026-11-03 Item 5: `scripts/colab/launch.sh` defaults `RECONCILE_SH` to empty, keeps the `-x` check, and no tracked file outside leak-guard tests contains the private workspace marker."""
     import subprocess
 
     launch_sh = REPO_ROOT / "scripts" / "colab" / "launch.sh"
     lines = launch_sh.read_text(encoding="utf-8").splitlines()
-    assert lines[103].strip() == 'RECONCILE_SH="${COLAB_RECONCILE_SH:-}"'
+    reconcile_assigns = [ln.strip() for ln in lines if ln.strip().startswith("RECONCILE_SH=")]
+    assert reconcile_assigns == ['RECONCILE_SH="${COLAB_RECONCILE_SH:-}"']
     assert any('if [[ -x "$RECONCILE_SH" ]]; then' in ln for ln in lines)
 
     needle = "-".join(("rnd", "local"))

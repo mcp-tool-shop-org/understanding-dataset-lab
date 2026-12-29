@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """VM-side runner for the understanding-dataset-lab Colab scenario writer window.
 
-Installs pinned Ollama 0.40.13 and pinned uv 0.13.4 (checking archive SHA-256),
+Installs pinned Ollama 0.40.13 and pinned uv 0.13.5 (checking archive SHA-256),
 installs Python 3.15 and syncs the repo from uv.lock, records GPU info from
 nvidia-smi (or CPU in stub mode), pulls and verifies qwen3.6:35b manifest and
 layer blob digests, builds llama-tokenize at pinned llama.cpp commit, proves
@@ -18,6 +18,7 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -25,9 +26,10 @@ import sys
 import tarfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
-from pathlib import Path
-from typing import Callable, Iterable
+from pathlib import Path, PurePosixPath
+from typing import Any, Callable, Iterable
 
 OLLAMA_VERSION = "0.40.13"
 OLLAMA_RELEASE_URL = (
@@ -38,13 +40,13 @@ OLLAMA_ARCHIVE_SHA256 = (
     "c9490e0f520be21271d969e6703f012268b1d39f8b70dd58854e5bfef7a75bb6"
 )
 
-UV_VERSION = "0.13.4"
+UV_VERSION = "0.13.5"
 UV_RELEASE_URL = (
     "https://github.com/astral-sh/uv/releases/download/"
     f"{UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz"
 )
 UV_ARCHIVE_SHA256 = (
-    "2b428396f12572d4429cf210ca234dd599a33b3af0958a4d5ed569d63e3f344f"
+    "f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f"
 )
 REQUIRED_PYTHON_VERSION = "3.15"
 
@@ -74,9 +76,55 @@ MIN_PROMPT_LINE_HASH_CHARS = 40
 LOG_SEGMENT_SPLIT_RE = re.compile(r"(?:[.!?;]|\t)+")
 MIN_FREE_DISK_BYTES = 40 * 1024 * 1024 * 1024  # 40 GiB: 22 GB model + hashing + build
 
-PROXY_TOKEN_RE = re.compile(r"colab-runtime-proxy-token=[^\s\"'&;]+")
+PROXY_TOKEN_RE = re.compile(r"colab-runtime-proxy-token=[^\s\"'&;,)\]}]+")
 UNREDACTED_PROXY_TOKEN_RE = re.compile(
-    r"colab-runtime-proxy-token=(?!\[REDACTED\])[^\s\"'&;]+"
+    r"colab-runtime-proxy-token=(?!\[REDACTED\])[^\s\"'&;,)\]}]+"
+)
+BEARER_TOKEN_RE = re.compile(
+    r"(\bBearer\s+)(?!\[REDACTED\])[A-Za-z0-9._~+/=-]{4,}",
+    re.IGNORECASE,
+)
+KV_SECRET_RE = re.compile(
+    r'(\b(?:access_token|refresh_token|id_token|api[_-]?key|client_secret)\b\s*[:=]\s*["\']?)(?!\[REDACTED\])[^\s"\'&,;}\]\\]+',
+    re.IGNORECASE,
+)
+OAUTH_YA29_RE = re.compile(r"ya29\.[A-Za-z0-9._-]+")
+OAUTH_REFRESH_RE = re.compile(r"1//[A-Za-z0-9._-]+")
+JWT_TOKEN_RE = re.compile(
+    r"eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}"
+)
+HF_SAFE_IDENTIFIERS = frozenset({"hf_home", "hf_cache", "hf_low", "hf_match"})
+HF_TOKEN_RE = re.compile(r"\bhf_[A-Za-z0-9]{6,}\b")
+GITHUB_TOKEN_RE = re.compile(
+    r"(^|[^A-Za-z0-9_])(gh[pousr]_|github_pat_)(?!\[REDACTED\])[A-Za-z0-9_]{16,}"
+)
+RUNPOD_TOKEN_RE = re.compile(r"\brpa_(?!\[REDACTED\])[A-Za-z0-9]{10,}\b")
+AWS_KEY_RE = re.compile(r"\bAKIA[0-9A-Z]{16}\b")
+SECRET_ENV_RE = re.compile(
+    r"\b(HF_TOKEN(?:_[A-Za-z0-9_]+)?|HUGGING_FACE_HUB_TOKEN|(?:GITHUB|GH)_TOKEN|"
+    r"GH_ENTERPRISE_TOKEN|GITHUB_PAT|OPENAI_API_KEY|ANTHROPIC_API_KEY|"
+    r"GOOGLE_API_KEY|GEMINI_API_KEY|RUNPOD_API_KEY|UDLAB_PRIVATE_SEED)="
+    r"(?!\[REDACTED\])[^\s\"'&;]+"
+)
+FORBIDDEN_LOG_FIELD_RE = re.compile(
+    r"\b(?:response_text|private_seed_hex|thinking_text|ego_lure_key)\b",
+    re.IGNORECASE,
+)
+LOG_LINE_PREFIX_RE = re.compile(
+    r"^(?:\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\s+)?"
+    r"(?:\[(?:DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL)\]\s+|(?:DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL):\s+)*",
+    re.IGNORECASE,
+)
+LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
+PROXY_ENV_VARS: tuple[str, ...] = (
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "NO_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+    "no_proxy",
 )
 
 TAR_ALLOWED_EXACT_FILES: frozenset[str] = frozenset(
@@ -130,9 +178,175 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _redact_hf_token(match: re.Match[str]) -> str:
+    token = match.group(0)
+    if token.lower() in HF_SAFE_IDENTIFIERS:
+        return token
+    return "hf_[REDACTED]"
+
+
 def scrub_log_text(text: str) -> str:
-    """Scrub colab-runtime-proxy-token= values from CLI or VM log text."""
-    return PROXY_TOKEN_RE.sub("colab-runtime-proxy-token=[REDACTED]", text)
+    """Scrub proxy, OAuth, JWT, Bearer, HuggingFace, GitHub, RunPod, AWS, and env secrets from log text."""
+    out = PROXY_TOKEN_RE.sub("colab-runtime-proxy-token=[REDACTED]", text)
+    out = BEARER_TOKEN_RE.sub(r"\1[REDACTED]", out)
+    out = KV_SECRET_RE.sub(r"\1[REDACTED]", out)
+    out = OAUTH_YA29_RE.sub("[REDACTED_OAUTH_TOKEN]", out)
+    out = OAUTH_REFRESH_RE.sub("[REDACTED_OAUTH_TOKEN]", out)
+    out = JWT_TOKEN_RE.sub("[REDACTED_JWT]", out)
+    out = HF_TOKEN_RE.sub(_redact_hf_token, out)
+    out = GITHUB_TOKEN_RE.sub(r"\1\2[REDACTED]", out)
+    out = RUNPOD_TOKEN_RE.sub("rpa_[REDACTED]", out)
+    out = AWS_KEY_RE.sub("[REDACTED_AWS_KEY]", out)
+    out = SECRET_ENV_RE.sub(r"\1=[REDACTED]", out)
+    return out
+
+
+def _find_unredacted_secret_label(line: str) -> str | None:
+    """Return the first unredacted secret class found in `line`, or None if clean."""
+    if UNREDACTED_PROXY_TOKEN_RE.search(line):
+        return "colab-runtime-proxy-token="
+    if BEARER_TOKEN_RE.search(line):
+        return "Bearer token"
+    if KV_SECRET_RE.search(line):
+        return "secret key-value token"
+    if OAUTH_YA29_RE.search(line) or OAUTH_REFRESH_RE.search(line):
+        return "OAuth token"
+    if JWT_TOKEN_RE.search(line):
+        return "JWT token"
+    for hf_match in HF_TOKEN_RE.finditer(line):
+        if hf_match.group(0).lower() not in HF_SAFE_IDENTIFIERS:
+            return "HuggingFace token"
+    if GITHUB_TOKEN_RE.search(line):
+        return "GitHub token"
+    if RUNPOD_TOKEN_RE.search(line):
+        return "RunPod token"
+    if AWS_KEY_RE.search(line):
+        return "AWS access key"
+    if SECRET_ENV_RE.search(line):
+        return "secret environment variable"
+    return None
+
+
+def _is_pull_api_path(url: str) -> bool:
+    parsed = urllib.parse.urlparse(url.strip())
+    raw_path = parsed.path or ""
+    if not raw_path:
+        return False
+    decoded_path = urllib.parse.unquote(raw_path)
+    norm_path = posixpath.normpath(decoded_path).lower()
+    return norm_path == "/api/pull" or norm_path.startswith("/api/pull/")
+
+
+def require_loopback_url(url: str) -> str:
+    """Enforce strict loopback HTTP URL rules for local Ollama warm-up and health checks."""
+    if not isinstance(url, str):
+        raise RefusalError("NON_LOOPBACK_URL", f"Expected loopback URL string, got {url!r}")
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url):
+        raise RefusalError("NON_LOOPBACK_URL", f"Control characters forbidden in URL: {url!r}")
+    raw = url.strip()
+    if not raw or any(ch.isspace() for ch in raw):
+        raise RefusalError("NON_LOOPBACK_URL", f"Invalid loopback URL: {url!r}")
+    parsed = urllib.parse.urlparse(raw)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise RefusalError("NON_LOOPBACK_URL", f"Invalid port in loopback URL: {url!r}") from exc
+    if (
+        parsed.scheme != "http"
+        or (parsed.hostname or "").lower() not in LOOPBACK_HOSTS
+        or port is None
+        or port < 1
+        or port > 65535
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.params
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise RefusalError(
+            "NON_LOOPBACK_URL",
+            f"Loopback HTTP URL required (http://<loopback>:<port>), got {url!r}",
+        )
+    raw_path = parsed.path or ""
+    decoded_path = urllib.parse.unquote(raw_path)
+    raw_lower = raw_path.lower()
+    if (
+        "\\" in raw_path
+        or "\\" in decoded_path
+        or "%2e" in raw_lower
+        or "%5c" in raw_lower
+        or ".." in raw_path.split("/")
+        or ".." in decoded_path.split("/")
+    ):
+        raise RefusalError(
+            "NON_LOOPBACK_URL",
+            f"Path traversal forbidden in loopback URL: {url!r}",
+        )
+    if _is_pull_api_path(raw):
+        raise RefusalError("PULL_FORBIDDEN", f"Auto-pull endpoint forbidden: {url!r}")
+    return raw.rstrip("/")
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Fail-closed redirect handler closing responses cleanly under `-W error`."""
+
+    def http_error_302(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: Any,
+        headers: Any,
+    ) -> Any:
+        if fp is not None:
+            try:
+                fp.close()
+            except Exception:
+                pass
+        raise RefusalError(
+            "REDIRECT_FORBIDDEN",
+            f"Loopback HTTP transport refused HTTP {code} redirect for {req.full_url!r}",
+        )
+
+    http_error_301 = http_error_302
+    http_error_303 = http_error_302
+    http_error_307 = http_error_302
+    http_error_308 = http_error_302
+
+
+_LOOPBACK_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}),
+    _NoRedirectHandler(),
+)
+
+
+def loopback_http_request(
+    url: str,
+    *,
+    method: str = "GET",
+    data: bytes | None = None,
+    headers: dict[str, str] | None = None,
+    timeout: float = 30.0,
+) -> tuple[int, bytes]:
+    """Execute a proxy-free, no-redirect loopback HTTP request."""
+    require_loopback_url(url)
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers=headers or {},
+        method=method,
+    )
+    with _LOOPBACK_OPENER.open(req, timeout=timeout) as resp:  # noqa: S310 - loopback verified above
+        status = int(getattr(resp, "status", 200))
+        return status, resp.read()
+
+
+def _download_https_release_file(url: str, dest_path: Path) -> None:
+    """Download a pinned HTTPS release archive before SHA-256 verification."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise RefusalError("INVALID_DOWNLOAD_URL", f"Expected https:// release URL, got {url!r}")
+    urllib.request.urlretrieve(url, dest_path)  # noqa: S310 - https scheme verified above and SHA-256 checked immediately after
 
 
 def scrub_log_file_in_place(path: Path) -> None:
@@ -185,26 +399,33 @@ def verify_logs_clean(
                     "LOG_POLICY_VIOLATION",
                     f"{path.name}:{lineno} length {len(line)} exceeds {max_line_chars}",
                 )
-            if "response_text" in line:
+            forbidden_field_match = FORBIDDEN_LOG_FIELD_RE.search(line)
+            if forbidden_field_match:
                 raise RefusalError(
                     "LOG_POLICY_VIOLATION",
-                    f"{path.name}:{lineno} contains forbidden key 'response_text'",
+                    f"{path.name}:{lineno} contains forbidden key {forbidden_field_match.group(0)!r}",
                 )
-            if UNREDACTED_PROXY_TOKEN_RE.search(line):
+            unredacted_secret = _find_unredacted_secret_label(line)
+            if unredacted_secret is not None:
                 raise RefusalError(
                     "LOG_POLICY_VIOLATION",
-                    f"{path.name}:{lineno} contains unredacted colab-runtime-proxy-token=",
+                    f"{path.name}:{lineno} contains unredacted {unredacted_secret}",
                 )
             if forbidden_hashes:
-                norm_line = normalize_whitespace_line(line)
-                if len(norm_line) >= min_prompt_line_chars:
-                    line_sha = hashlib.sha256(norm_line.encode("utf-8")).hexdigest()
-                    if line_sha in forbidden_hashes:
-                        raise RefusalError(
-                            "LOG_POLICY_VIOLATION",
-                            f"{path.name}:{lineno} matches forbidden prompt line sha256 {line_sha[:12]}",
-                        )
-                for seg in LOG_SEGMENT_SPLIT_RE.split(line):
+                candidates = [line]
+                stripped_line = LOG_LINE_PREFIX_RE.sub("", line, count=1)
+                if stripped_line != line:
+                    candidates.append(stripped_line)
+                for candidate in candidates:
+                    norm_line = normalize_whitespace_line(candidate)
+                    if len(norm_line) >= min_prompt_line_chars:
+                        line_sha = hashlib.sha256(norm_line.encode("utf-8")).hexdigest()
+                        if line_sha in forbidden_hashes:
+                            raise RefusalError(
+                                "LOG_POLICY_VIOLATION",
+                                f"{path.name}:{lineno} matches forbidden prompt line sha256 {line_sha[:12]}",
+                            )
+                for seg in LOG_SEGMENT_SPLIT_RE.split(stripped_line):
                     norm_seg = normalize_whitespace_line(seg)
                     if len(norm_seg) >= min_prompt_line_chars:
                         seg_sha = hashlib.sha256(norm_seg.encode("utf-8")).hexdigest()
@@ -247,6 +468,59 @@ def validate_tar_members(member_names: Iterable[str]) -> None:
                 "TAR_ALLOWLIST_VIOLATION",
                 f"Path outside result tar allow-list: {name!r}",
             )
+
+
+def safe_extract_tar(
+    tar_path: Path,
+    dest_dir: Path,
+    *,
+    refusal_class: str = "TAR_ALLOWLIST_VIOLATION",
+) -> list[str]:
+    """Validate every tar member path/type against traversal and links, then extract with `filter='data'`."""
+    ensure_not_drive_path(tar_path)
+    ensure_not_drive_path(dest_dir)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest_resolved = dest_dir.resolve()
+    extracted_names: list[str] = []
+
+    with tarfile.open(tar_path, "r:*") as tf:
+        members = tf.getmembers()
+        for member in members:
+            raw_name = member.name
+            if (
+                member.issym()
+                or member.islnk()
+                or member.ischr()
+                or member.isblk()
+                or member.isfifo()
+                or not (member.isfile() or member.isdir())
+            ):
+                raise RefusalError(
+                    refusal_class,
+                    f"Forbidden non-regular tar member: {raw_name!r}",
+                )
+            if (
+                not raw_name
+                or "\x00" in raw_name
+                or raw_name.startswith("/")
+                or "\\" in raw_name
+                or ":" in raw_name
+                or PurePosixPath(raw_name).is_absolute()
+                or ".." in PurePosixPath(raw_name).parts
+            ):
+                raise RefusalError(
+                    refusal_class,
+                    f"Forbidden tar member path: {raw_name!r}",
+                )
+            target_path = (dest_resolved / raw_name).resolve()
+            if target_path != dest_resolved and dest_resolved not in target_path.parents:
+                raise RefusalError(
+                    refusal_class,
+                    f"Tar member escapes destination directory: {raw_name!r}",
+                )
+            extracted_names.append(raw_name)
+        tf.extractall(dest_dir, filter="data")
+    return extracted_names
 
 
 def validate_tar_file(tar_path: Path) -> list[str]:
@@ -526,7 +800,7 @@ def check_ollama_server_full_gpu_offload(
     timeout_s: float = 120.0,
 ) -> dict[str, object]:
     """Warm-load model on an Ollama server, check /api/ps for 100% GPU offload, and unload it."""
-    base = base_url.rstrip("/")
+    base = require_loopback_url(base_url)
     load_body = json.dumps(
         {"model": model, "prompt": "", "stream": False}
     ).encode("utf-8")
@@ -535,25 +809,31 @@ def check_ollama_server_full_gpu_offload(
     ).encode("utf-8")
 
     try:
-        load_req = urllib.request.Request(
-            f"{base}/api/generate",
-            data=load_body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(load_req, timeout=timeout_s) as resp:
-                resp.read()
+            loopback_http_request(
+                f"{base}/api/generate",
+                method="POST",
+                data=load_body,
+                headers={"Content-Type": "application/json"},
+                timeout=timeout_s,
+            )
+        except RefusalError:
+            raise
         except Exception as exc:
             raise RefusalError(
                 "MODEL_PARTIAL_OFFLOAD",
                 f"Warm-up load request to {base}/api/generate failed: {exc}",
             ) from exc
 
-        ps_req = urllib.request.Request(f"{base}/api/ps", method="GET")
         try:
-            with urllib.request.urlopen(ps_req, timeout=timeout_s) as resp:
-                ps_raw = resp.read().decode("utf-8", errors="replace")
+            _, ps_bytes = loopback_http_request(
+                f"{base}/api/ps",
+                method="GET",
+                timeout=timeout_s,
+            )
+            ps_raw = ps_bytes.decode("utf-8", errors="replace")
+        except RefusalError:
+            raise
         except Exception as exc:
             raise RefusalError(
                 "MODEL_PARTIAL_OFFLOAD",
@@ -562,15 +842,14 @@ def check_ollama_server_full_gpu_offload(
 
         return verify_model_full_gpu_offload(ps_raw, model=model)
     finally:
-        unload_req = urllib.request.Request(
-            f"{base}/api/generate",
-            data=unload_body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(unload_req, timeout=30.0) as resp:
-                resp.read()
+            loopback_http_request(
+                f"{base}/api/generate",
+                method="POST",
+                data=unload_body,
+                headers={"Content-Type": "application/json"},
+                timeout=30.0,
+            )
         except Exception:
             pass
 
@@ -691,20 +970,11 @@ def extract_prompts_tar(prompts_tar: Path, prompts_dir: Path) -> None:
         )
     prompts_dir.mkdir(parents=True, exist_ok=True)
     try:
-        with tarfile.open(prompts_tar, "r:*") as tf:
-            for member in tf.getmembers():
-                if (
-                    member.issym()
-                    or member.islnk()
-                    or ".." in member.name
-                    or member.name.startswith("/")
-                    or "\\" in member.name
-                ):
-                    raise RefusalError(
-                        "EXACT_COUNT_INDEX_MISMATCH",
-                        f"Forbidden prompts tar member: {member.name!r}",
-                    )
-            tf.extractall(prompts_dir)
+        safe_extract_tar(
+            prompts_tar,
+            prompts_dir,
+            refusal_class="EXACT_COUNT_INDEX_MISMATCH",
+        )
     finally:
         try:
             prompts_tar.unlink()
@@ -920,7 +1190,7 @@ def install_pinned_ollama(work_dir: Path, log_fh) -> tuple[str, str]:
 
     archive_path = work_dir / f"ollama-linux-amd64-v{OLLAMA_VERSION}.tar.zst"
     if not archive_path.is_file():
-        urllib.request.urlretrieve(OLLAMA_RELEASE_URL, archive_path)
+        _download_https_release_file(OLLAMA_RELEASE_URL, archive_path)
 
     actual_sha = sha256_file(archive_path)
     if actual_sha.lower() != OLLAMA_ARCHIVE_SHA256.lower():
@@ -965,7 +1235,7 @@ def install_pinned_uv_and_sync_repo(
     expected_version: str = UV_VERSION,
     required_python: str = REQUIRED_PYTHON_VERSION,
 ) -> tuple[str, str, str, Path]:
-    """Install pinned uv 0.13.4 archive (verifying SHA-256), install Python 3.15, and uv sync --frozen."""
+    """Install pinned uv 0.13.5 archive (verifying SHA-256), install Python 3.15, and uv sync --frozen."""
     ensure_not_drive_path(work_dir)
     ensure_not_drive_path(repo_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -973,7 +1243,7 @@ def install_pinned_uv_and_sync_repo(
 
     archive_path = work_dir / f"uv-x86_64-unknown-linux-gnu-v{expected_version}.tar.gz"
     if not archive_path.is_file():
-        urllib.request.urlretrieve(UV_RELEASE_URL, archive_path)
+        _download_https_release_file(UV_RELEASE_URL, archive_path)
 
     actual_sha = sha256_file(archive_path)
     if actual_sha.lower() != expected_sha256.lower():
@@ -1114,10 +1384,12 @@ def warmup_and_verify_full_gpu_offload(
 ) -> dict[str, object]:
     """Start a short-lived ollama serve on another port, warm-load the model, verify 100% GPU offload, unload, and stop."""
     ensure_not_drive_path(models_root)
+    base_url = require_loopback_url(f"http://{warmup_host}")
     env = os.environ.copy()
+    for proxy_var in PROXY_ENV_VARS:
+        env.pop(proxy_var, None)
     env["OLLAMA_MODELS"] = str(models_root)
     env["OLLAMA_HOST"] = warmup_host
-    base_url = f"http://{warmup_host}"
 
     with ollama_log_path.open("a", encoding="utf-8") as ol_fh:
         srv = subprocess.Popen(
@@ -1130,10 +1402,16 @@ def warmup_and_verify_full_gpu_offload(
             ready = False
             for _ in range(30):
                 try:
-                    with urllib.request.urlopen(f"{base_url}/api/ps", timeout=2.0) as resp:
-                        if resp.status == 200:
-                            ready = True
-                            break
+                    status, _ = loopback_http_request(
+                        f"{base_url}/api/ps",
+                        method="GET",
+                        timeout=2.0,
+                    )
+                    if status == 200:
+                        ready = True
+                        break
+                except RefusalError:
+                    raise
                 except Exception:
                     time.sleep(0.5)
             if not ready:
@@ -1393,20 +1671,11 @@ def unpack_uploaded_tars(
         ensure_not_drive_path(repo_tar)
         repo_dir.mkdir(parents=True, exist_ok=True)
         try:
-            with tarfile.open(repo_tar, "r:*") as tf:
-                for member in tf.getmembers():
-                    if (
-                        member.issym()
-                        or member.islnk()
-                        or ".." in member.name
-                        or member.name.startswith("/")
-                        or "\\" in member.name
-                    ):
-                        raise RefusalError(
-                            "TAR_ALLOWLIST_VIOLATION",
-                            f"Forbidden repo tar member: {member.name!r}",
-                        )
-                tf.extractall(repo_dir)
+            safe_extract_tar(
+                repo_tar,
+                repo_dir,
+                refusal_class="TAR_ALLOWLIST_VIOLATION",
+            )
         finally:
             try:
                 repo_tar.unlink()
@@ -1417,20 +1686,11 @@ def unpack_uploaded_tars(
         ensure_not_drive_path(resume_tar)
         run_dir.mkdir(parents=True, exist_ok=True)
         try:
-            with tarfile.open(resume_tar, "r:*") as tf:
-                for member in tf.getmembers():
-                    if (
-                        member.issym()
-                        or member.islnk()
-                        or ".." in member.name
-                        or member.name.startswith("/")
-                        or "\\" in member.name
-                    ):
-                        raise RefusalError(
-                            "TAR_ALLOWLIST_VIOLATION",
-                            f"Forbidden resume tar member: {member.name!r}",
-                        )
-                tf.extractall(run_dir)
+            safe_extract_tar(
+                resume_tar,
+                run_dir,
+                refusal_class="TAR_ALLOWLIST_VIOLATION",
+            )
         finally:
             try:
                 resume_tar.unlink()
@@ -1594,6 +1854,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--dryrun",
+        "--dry",
+        "--dry-run",
+        dest="dryrun",
         action="store_true",
         default=(os.environ.get("VM_DRYRUN") == "1" or os.environ.get("UDLAB_DRYRUN") == "1"),
     )
@@ -1743,7 +2006,6 @@ def main(argv: list[str] | None = None) -> int:
                 str(args.seed),
                 "--out-dir",
                 str(args.run_dir),
-                "--write",
                 "--writer",
                 args.writer,
                 "--grant-id",
