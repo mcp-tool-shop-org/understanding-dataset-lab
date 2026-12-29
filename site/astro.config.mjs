@@ -13,7 +13,7 @@ export default defineConfig({
       description: 'A prototype lab for cognitive-empathy test scenarios with code-made keys.',
       logo: {
         src: './src/assets/logo.png',
-        alt: 'understanding-dataset-lab',
+        alt: '',
         href: '/understanding-dataset-lab/',
         replacesTitle: false,
       },

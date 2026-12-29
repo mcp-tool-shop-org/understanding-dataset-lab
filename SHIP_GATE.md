@@ -5,13 +5,15 @@
 
 **Tags:** `[all]` every repo · `[npm]` `[pypi]` `[vsix]` `[desktop]` `[container]` published artifacts · `[mcp]` MCP servers · `[cli]` CLI tools
 
+**This release:** `0.1.0` prototype (CI, site, and release-pipeline hardening reconciled 2026-12-29; version unchanged from `v0.1.0` tag).
+
 ---
 
 ## A. Security Baseline
 
-- [x] `[all]` SECURITY.md exists (report email, supported versions, response timeline) (2026-11-03)
+- [x] `[all]` SECURITY.md exists (report email, supported versions, response timeline) (2026-12-29) — `SECURITY.md` supports `0.1.x` prototype, documents GitHub CodeQL Default Setup (`actions`, `javascript-typescript`, `python`, `typescript`), weekly OpenSSF Scorecard SARIF runs, CI `pip-audit` + `site/` `npm audit`, and `.github/workflows/release.yml` SLSA/Cosign/OIDC provenance
 - [x] `[all]` README includes threat model paragraph (data touched, data NOT touched, permissions required) (2026-11-03) — README "Security and trust"; SECURITY.md "Threat model"
-- [x] `[all]` No secrets, tokens, or credentials in source or diagnostics output (2026-11-03) — identity scan RESULT CLEAN over all 263 blobs in history; token-shape grep empty; Colab strings in tests are fakes; sealing seeds never appear in public outputs
+- [x] `[all]` No secrets, tokens, or credentials in source or diagnostics output (2026-12-29) — identity scan clean, homepath scan clean, `.gitignore` blocks `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*secret*.json`, `credentials*.json`, and sealed stores/private seeds; tests use synthetic seeds only
 - [x] `[all]` No telemetry by default (2026-11-03) — stated in README and SECURITY.md
 
 ### Default safety posture
@@ -36,7 +38,7 @@
 - [x] `[all]` README is current (2026-11-03) — what it is, the prototype status, the results, what is here, running it without a GPU (Python 3.15+, uv), what stays private
 - [x] `[all]` CHANGELOG.md (Keep a Changelog format) (2026-11-03)
 - [x] `[all]` LICENSE file present and repo states support status (2026-11-03) — MIT; README and SECURITY.md say prototype, 0.1.x supported
-- [x] `[cli]` `--help` output accurate for all commands and flags (2026-11-03) — argparse help; the handbook reference groups every option from it
+- [x] `[cli]` `--help` output accurate for all commands and flags (2026-12-29) — argparse help; `site/src/content/docs/handbook/reference.md` and `getting-started.md` reconciled with live `cli.py` flags, defaults, environment variables, `--dry`/`--dry-run`, and `diagnose-paired` positional alias
 - [ ] `[cli|mcp|desktop]` SKIP: no log levels; it prints a JSON summary or a refusal, and the private sealing seed never appears in either
 - [ ] `[mcp]` SKIP: not an MCP server
 - [ ] `[complex]` SKIP: not an operated service; the Starlight handbook covers use, the method, results, the commands and security
@@ -44,14 +46,14 @@
 ## D. Shipping Hygiene
 
 - [x] `[all]` `verify` script exists (2026-11-03) — `verify.sh`: tests with the 90% coverage floor, then a CPU smoke run and its probe
-- [x] `[all]` Version in manifest matches git tag (2026-11-03) — pyproject 0.1.0; tag v0.1.0 at release
-- [x] `[all]` Dependency scanning runs in CI (2026-11-03) — `npm audit --audit-level=high` on the site tree in `ci.yml`; the package has no runtime dependencies
-- [x] `[all]` No known high/critical vulnerabilities in any dependency tree (2026-11-03) — site `npm audit`: 0 vulnerabilities; no runtime Python dependencies
-- [ ] `[all]` SKIP: org rule, no dependabot unless requested
+- [x] `[all]` Version in manifest matches git tag (2026-12-29) — `pyproject.toml` `0.1.0` matches tag `v0.1.0` (version unchanged in this hardening pass; Publisher cuts future releases)
+- [x] `[all]` Dependency scanning runs in CI (2026-12-29) — `.github/workflows/ci.yml` parallel `checks` job runs `pip-audit -s osv` against frozen `uv.lock` export, `ruff check`, `atlas@1.28.0 check`, and fail-closed `npm audit --audit-level=high` + `npm run build` on `site/`; `.github/workflows/pages.yml` also runs fail-closed `npm audit --audit-level=high` before deploy; `test` uses `fetch-depth: 0` with `contents: read` only, isolating Codecov OIDC to a downstream `codecov` job; CodeQL Default Setup is active on GitHub
+- [x] `[all]` No known high/critical vulnerabilities in any dependency tree (2026-12-29) — `site/` `npm audit --audit-level=moderate` and `--audit-level=high` both report `0 vulnerabilities`, and `uvx pip-audit -s osv --no-deps` reports `0` known vulnerabilities against `uv.lock`
+- [ ] `[all]` SKIP: `.github/dependabot.yml` is committed for `github-actions`, `pip`, and `npm` (`/site`) with `open-pull-requests-limit: 0` per org OpenSSF Scorecard policy (Dependabot alerts stay enabled without unreviewed auto-PR churn; vulnerability enforcement is gated by CI `npm audit` and `pip-audit` above)
 - [ ] `[npm]` SKIP: not published to npm
 - [ ] `[npm]` SKIP: not published to npm
-- [ ] `[npm]` SKIP: not published to npm or PyPI (0.1.0 is a GitHub release only); `requires-python = ">=3.15"` is set
-- [ ] `[npm]` SKIP: not published to a registry; `uv.lock` and `site/package-lock.json` are committed
+- [ ] `[npm]` SKIP: `0.1.0` shipped as a GitHub release only (not yet published to PyPI); `requires-python = ">=3.15"` is set, and `.github/workflows/release.yml` is wired for future tagged immutable GitHub + PyPI OIDC releases
+- [ ] `[npm]` SKIP: `0.1.0` is not published to a registry yet; `uv.lock` and `site/package-lock.json` are committed, and `.github/workflows/release.yml` builds wheel + sdist via `uv build` with SLSA provenance and Cosign signatures for future `v*` tags
 - [ ] `[vsix]` SKIP: not a VS Code extension
 - [ ] `[desktop]` SKIP: not a desktop app
 
@@ -59,7 +61,7 @@
 
 - [x] `[all]` Logo in README header (2026-11-04) — brand PR #114 merged; the README's raw logo URL returns 200
 - [x] `[all]` Translations (polyglot-mcp, 8 languages) (2026-11-03) — README in English plus ja, zh, es, fr, hi, it and pt-BR, made locally by `translate-all.mjs` (translategemma:27b); one Stage 5 table cell each in ja, zh and fr pinned by hand in `.polyglot-pins.json` so every cell keeps its numbers
-- [x] `[org]` Landing page (@mcptoolshop/site-theme) (2026-11-03) — `site/` with a six-page Starlight handbook, deployed by `pages.yml`
+- [x] `[org]` Landing page (@mcptoolshop/site-theme) (2026-12-29) — `site/` with a six-page Starlight handbook deployed by `pages.yml` (`cancel-in-progress: false`, timeouts, pre-build `npm audit`); WCAG 2.2 AA light/dark accent tokens and decorative `logo.alt: ''` verified with clean `npm run build`
 - [x] `[all]` GitHub repo metadata: description, homepage, topics (2026-11-04) — set at the visibility change
 
 ---

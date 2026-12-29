@@ -10,24 +10,54 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
 
       - name: Install site dependencies
         working-directory: site
         run: npm ci
+
+      - name: Audit site dependencies
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            set +e
+            output="$(npm audit --audit-level=high 2>&1)"
+            status=$?
+            set -e
+            printf '%s\n' "$output"
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if printf '%s' "$output" | grep -Eqi 'ENOTFOUND|EAI_AGAIN|ECONNRESET|ETIMEDOUT|ECONNREFUSED|E500|E502|E503|E504|502 Bad Gateway|503 Service|504 Gateway|network|fetch failed'; then
+              if [ "$attempt" -lt 3 ]; then
+                echo "Transient npm audit registry error (attempt ${attempt}/3); retrying in $((attempt * 5))s..." >&2
+                sleep "$((attempt * 5))"
+                continue
+              fi
+            fi
+            exit "$status"
+          done
 
       - name: Build site
         working-directory: site
@@ -40,6 +70,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       pages: write
       id-token: write

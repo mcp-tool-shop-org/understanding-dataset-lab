@@ -12,7 +12,7 @@ on:
       - fuzz/**
       - prompts/**
       - scripts/**
-      - site/package*.json
+      - site/**
       - atlas/**
       - .github/workflows/**
   pull_request:
@@ -22,25 +22,24 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  # Python 3.15, the only supported version (requires-python >=3.15): coverage with its floor, then the Atlas check.
-  test:
+  # Fast parallel checks: Ruff lint, Python OSV audit, Atlas boundary check, and site audit + Astro build.
+  checks:
     runs-on: ubuntu-latest
-    # 45 min for pull requests (the fast set, the required check). The full suite (push to main, dispatch) gets
-    # 90: measured 2026-11-04, it does not finish in 45 min on a private 2-core runner (public runners have 4).
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }}
+    timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           enable-cache: true
+          version: "0.13.5"
           python-version: "3.15"
 
       - name: Install dependencies
@@ -48,6 +47,95 @@ jobs:
 
       - name: Lint with ruff
         run: uv run ruff check src tests fuzz scripts
+
+      - name: Audit Python dependencies (pip-audit)
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv export --frozen --no-emit-project --no-hashes -o /tmp/req.txt
+          for attempt in 1 2 3; do
+            set +e
+            output="$(uvx pip-audit -s osv --no-deps -r /tmp/req.txt 2>&1)"
+            status=$?
+            set -e
+            printf '%s\n' "$output"
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if printf '%s' "$output" | grep -Eqi 'ConnectionError|Timeout|ReadTimeout|ConnectTimeout|Temporary failure|502|503|504|NameResolutionError'; then
+              if [ "$attempt" -lt 3 ]; then
+                echo "Transient OSV pip-audit error (attempt ${attempt}/3); retrying in $((attempt * 5))s..." >&2
+                sleep "$((attempt * 5))"
+                continue
+              fi
+            fi
+            exit "$status"
+          done
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Atlas check
+        run: npx --yes @dogfood-lab/atlas@1.28.0 check
+
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+
+      - name: Audit the site's npm tree
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            set +e
+            output="$(npm audit --audit-level=high 2>&1)"
+            status=$?
+            set -e
+            printf '%s\n' "$output"
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if printf '%s' "$output" | grep -Eqi 'ENOTFOUND|EAI_AGAIN|ECONNRESET|ETIMEDOUT|ECONNREFUSED|E500|E502|E503|E504|502 Bad Gateway|503 Service|504 Gateway|network|fetch failed'; then
+              if [ "$attempt" -lt 3 ]; then
+                echo "Transient npm audit registry error (attempt ${attempt}/3); retrying in $((attempt * 5))s..." >&2
+                sleep "$((attempt * 5))"
+                continue
+              fi
+            fi
+            exit "$status"
+          done
+
+      - name: Build site
+        working-directory: site
+        run: npm run build
+
+  # Python 3.15, the only supported version (requires-python >=3.15): full git history so commit-range guard tests
+  # run rather than silently skipping, plus coverage with its floor. Codecov OIDC runs in an isolated downstream job.
+  test:
+    runs-on: ubuntu-latest
+    # 45 min for pull requests (the fast set, the required check). The full suite (push to main, dispatch) gets
+    # 90: measured 2026-11-04, it does not finish in 45 min on a private 2-core runner (public runners have 4).
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+        with:
+          enable-cache: true
+          version: "0.13.5"
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: uv sync --frozen
 
       # Pull requests run the fast set (the tests marked slow in tests/conftest.py are left out), with its own
       # floor at its measurement: fast set 87.37%, floor 87. Pushes to main and manual dispatch run the full suite,
@@ -57,14 +145,43 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            uv run pytest -W error -n auto -v -rfE --durations=30 -m "not slow" --cov=udlab_generator --cov-report=term-missing --cov-fail-under=87
+            uv run pytest -W error -n auto -v -rfEs --durations=30 -m "not slow" --cov=udlab_generator --cov-report=term-missing --cov-fail-under=87
           else
-            uv run pytest -W error -n auto -v -rfE --durations=30 --cov=udlab_generator --cov-report=term-missing --cov-report=xml --cov-fail-under=90
+            uv run pytest -W error -n auto -v -rfEs --durations=30 --cov=udlab_generator --cov-report=term-missing --cov-report=xml --cov-fail-under=90
           fi
 
-      # Only the full suite uploads, so the 90% Codecov targets are never measured against the fast set.
-      - name: Upload coverage to Codecov
+      # Only the full suite uploads coverage, so the 90% Codecov targets are never measured against the fast set.
+      - name: Save coverage for Codecov
         if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codecov-coverage
+          path: coverage.xml
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  # Isolated Codecov upload job so OIDC id-token: write never exists alongside uv sync or pytest.
+  codecov:
+    needs: test
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.test.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download coverage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: codecov-coverage
+          path: .
+
+      - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           version: v11.3.1
@@ -72,14 +189,3 @@ jobs:
           fail_ci_if_error: false
           disable_search: true
           files: coverage.xml
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "22"
-
-      - name: Atlas check
-        run: npx --yes @dogfood-lab/atlas@1.28.0 check
-
-      - name: Audit the site's npm tree
-        working-directory: site
-        run: npm ci && npm audit --audit-level=high

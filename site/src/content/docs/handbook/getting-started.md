@@ -51,10 +51,12 @@ score well without tracking the people.
 uv run pytest -n auto
 ```
 
-759 tests, using synthetic seeds and invented scenes only. The full suite is long, so `-n auto` runs it in parallel.
+The test suite uses synthetic seeds and invented scenes only (772 tests). The full suite is long, so `-n auto` runs it
+in parallel; pass `-m "not slow"` for the fast subset.
 
 ## Using the real writer
 
-`--write --writer ollama` uses the pinned writer model, `qwen3.6:35b`, through a local Ollama server. That needs a
-GPU, and udlab starts and owns the server itself. You also have to pass the options that size each prompt exactly
-(`--llama-tokenize` and `--writer-gguf`). See the [command reference](../reference/).
+`--writer ollama` uses the pinned writer model, `qwen3.6:35b`, through a local Ollama server (default builds always run
+the writer pass, so `--write` is not needed). That needs a GPU, a GPU grant ID (`--grant-id` or `UDLAB_GPU_GRANT_ID`),
+and the options that size each prompt exactly (`--llama-tokenize` and `--writer-gguf`, or `UDLAB_LLAMA_TOKENIZE` and
+`UDLAB_WRITER_GGUF`). udlab starts and owns the server itself. See the [command reference](../reference/).

@@ -15,4 +15,15 @@ artifacts/
 .coverage.*
 coverage.xml
 site/.astro/
+site/dist/
 node_modules/
+
+# secrets and credentials (never commit)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*.json
+credentials*.json
