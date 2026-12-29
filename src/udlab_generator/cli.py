@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 from udlab_generator.diversity import count_template_diversity
+from udlab_generator.errors import UdlabError
 from udlab_generator.probe import (
     ClassBalanceReport,
     ShortcutProbeReport,
@@ -77,10 +78,13 @@ from udlab_generator.render import (
     diagnose_rendered_prose,
     estimate_prompt_tokens,
     format_non_sealed_refusal_reason,
+    format_writer_prompt,
     generate_shape_plan,
     kill_pid_tree,
+    load_writer_prompt_template,
     locate_failing_sentence_in_response,
     parse_generation_refusal_metadata,
+    prompt_fits_num_ctx_cap,
     resolve_sealed_failing_sentence,
     run_paired_seed_bank,
     summarize_diagnostics_public,
@@ -94,7 +98,6 @@ from udlab_generator.sealing import (
     write_sealed_dataset,
 )
 from udlab_generator.stage5_pipeline import (
-    Stage5PipelineError,
     run_stage5_dry,
     run_stage5_pipeline,
 )
@@ -534,21 +537,58 @@ def verify_written_dataset(
     probe_only_result = run_probe_only(keys_sealed_path)
     num_rows = int(probe_only_result["num_rows"])  # type: ignore[arg-type]
 
-    sealed_responses_by_call_id: dict[str, dict[str, Any]] = {}
-    if responses_sealed_path.is_file():
-        for raw_resp_line in responses_sealed_path.read_text(encoding="utf-8").splitlines():
-            if raw_resp_line.strip():
-                try:
-                    resp_obj = json.loads(raw_resp_line)
-                    if isinstance(resp_obj, dict) and resp_obj.get("call_id"):
-                        sealed_responses_by_call_id[str(resp_obj["call_id"])] = resp_obj
-                except Exception:
-                    pass
-
     generations_sha256: str | None = None
     generations_count = 0
     generations_valid = False
     generations_errors: list[str] = []
+
+    sealed_responses_by_call_id: dict[str, dict[str, Any]] = {}
+    if responses_sealed_path.is_file():
+        try:
+            responses_raw_text = responses_sealed_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            generations_errors.append(
+                f"Invalid UTF-8 in {SEALED_RESPONSES_FILENAME}: {exc}"
+            )
+            responses_raw_text = ""
+        for resp_line_idx, raw_resp_line in enumerate(responses_raw_text.splitlines(), start=1):
+            if not raw_resp_line.strip():
+                continue
+            try:
+                resp_obj = json.loads(raw_resp_line)
+            except json.JSONDecodeError as exc:
+                generations_errors.append(
+                    f"Invalid JSON on line {resp_line_idx} of {SEALED_RESPONSES_FILENAME}: {exc}"
+                )
+                continue
+            if not isinstance(resp_obj, dict):
+                generations_errors.append(
+                    f"Non-object JSON on line {resp_line_idx} of {SEALED_RESPONSES_FILENAME}."
+                )
+                continue
+            raw_call_id = resp_obj.get("call_id")
+            if not isinstance(raw_call_id, str) or not raw_call_id.strip():
+                generations_errors.append(
+                    f"Missing call_id on line {resp_line_idx} of {SEALED_RESPONSES_FILENAME}."
+                )
+                continue
+            resp_call_id = raw_call_id.strip()
+            stored_resp_sha = str(resp_obj.get("response_sha256") or "")
+            stored_think_sha = str(resp_obj.get("thinking_sha256") or "")
+            if stored_resp_sha or stored_think_sha:
+                actual_resp_sha, actual_think_sha = compute_sealed_response_digests(
+                    str(resp_obj.get("response_text") or ""),
+                    str(resp_obj.get("thinking_text") or ""),
+                )
+                if stored_resp_sha and actual_resp_sha != stored_resp_sha:
+                    generations_errors.append(
+                        f"Line {resp_line_idx} ({resp_call_id}) response_sha256 mismatch in {SEALED_RESPONSES_FILENAME}."
+                    )
+                if stored_think_sha and actual_think_sha != stored_think_sha:
+                    generations_errors.append(
+                        f"Line {resp_line_idx} ({resp_call_id}) thinking_sha256 mismatch in {SEALED_RESPONSES_FILENAME}."
+                    )
+            sealed_responses_by_call_id[resp_call_id] = resp_obj
 
     if not generations_path.is_file():
         generations_errors.append(f"Missing required {GENERATIONS_FILENAME} in {output_dir}.")
@@ -594,6 +634,24 @@ def verify_written_dataset(
                 generations_errors.append(
                     f"Line {line_idx} ({sid}, r{r_idx}) has done_reason={rec_obj.get('done_reason')!r}, expected 'stop'."
                 )
+            call_id_str = str(rec_obj.get("call_id") or "")
+            sealed_resp = sealed_responses_by_call_id.get(call_id_str)
+            if sealed_resp is not None:
+                gen_resp_sha = str(rec_obj.get("response_sha256") or "")
+                gen_think_sha = str(rec_obj.get("thinking_sha256") or "")
+                if gen_resp_sha or gen_think_sha:
+                    actual_resp_sha, actual_think_sha = compute_sealed_response_digests(
+                        str(sealed_resp.get("response_text") or ""),
+                        str(sealed_resp.get("thinking_text") or ""),
+                    )
+                    if gen_resp_sha and gen_resp_sha != actual_resp_sha:
+                        generations_errors.append(
+                            f"Line {line_idx} ({sid}, r{r_idx}) response_sha256 does not match {SEALED_RESPONSES_FILENAME}."
+                        )
+                    if gen_think_sha and gen_think_sha != actual_think_sha:
+                        generations_errors.append(
+                            f"Line {line_idx} ({sid}, r{r_idx}) thinking_sha256 does not match {SEALED_RESPONSES_FILENAME}."
+                        )
             if rec_obj.get("checks_passed", True) is not True or rec_obj.get("refusal_reasons"):
                 parsed_meta = parse_generation_refusal_metadata(rec_obj)
                 cid = str(parsed_meta["check_id"] or "render_check")
@@ -602,20 +660,23 @@ def verify_written_dataset(
                 fail_sha = str(parsed_meta["failing_sentence_sha256"] or "")
                 fail_off = parsed_meta["failing_sentence_offset"]
                 fail_len = parsed_meta["failing_sentence_length"]
-                call_id_str = str(rec_obj.get("call_id") or "")
-                sealed_resp = sealed_responses_by_call_id.get(call_id_str)
-                if parsed_meta["format"] == "sealed_offset_v1" and sealed_resp is not None:
-                    resp_text = str(sealed_resp.get("response_text") or "")
-                    _, slice_ok = resolve_sealed_failing_sentence(
-                        resp_text,
-                        failing_sentence_sha256=fail_sha,
-                        failing_sentence_offset=fail_off,
-                        failing_sentence_length=fail_len,
-                    )
-                    if not slice_ok:
+                if parsed_meta["format"] == "sealed_offset_v1":
+                    if sealed_resp is None:
                         generations_errors.append(
-                            f"Line {line_idx} ({sid}, r{r_idx}) failing_sentence_sha256 mismatch at offset={fail_off}, length={fail_len} in {SEALED_RESPONSES_FILENAME}."
+                            f"Line {line_idx} ({sid}, r{r_idx}) missing matching entry for call_id={call_id_str!r} in {SEALED_RESPONSES_FILENAME}."
                         )
+                    else:
+                        resp_text = str(sealed_resp.get("response_text") or "")
+                        _, slice_ok = resolve_sealed_failing_sentence(
+                            resp_text,
+                            failing_sentence_sha256=fail_sha,
+                            failing_sentence_offset=fail_off,
+                            failing_sentence_length=fail_len,
+                        )
+                        if not slice_ok:
+                            generations_errors.append(
+                                f"Line {line_idx} ({sid}, r{r_idx}) failing_sentence_sha256 mismatch at offset={fail_off}, length={fail_len} in {SEALED_RESPONSES_FILENAME}."
+                            )
                 sanitized_refusal = format_non_sealed_refusal_reason(
                     check_id=cid,
                     event_index=ev_idx,
@@ -751,6 +812,153 @@ def resolve_prompt_token_counter(
     counter = LlamaTokenizeCounter(exe, gguf)
     counter.verify_pinned_digest(DEFAULT_WRITER_MODEL_PIN.model_layer_digest)
     return counter
+
+
+def run_default_dry(
+    *,
+    count: int = 300,
+    base_seed: int = 20261030,
+    writer_kind: str = "mock",
+    num_predict: int | None = None,
+    max_num_ctx: int = DEFAULT_WRITER_MAX_NUM_CTX,
+    think: bool = DEFAULT_WRITER_THINK,
+    max_retries: int = 0,
+    retry_form: str = DEFAULT_RETRY_FORM,
+    multi_turn_retries: bool = False,
+    goal_mode: str = DEFAULT_GOAL_MODE,
+    constraint_layout: str = DEFAULT_CONSTRAINT_LAYOUT,
+    accepted_forms_line: str = DEFAULT_ACCEPTED_FORMS_LINE,
+    checker_profile: str = DEFAULT_CHECKER_PROFILE,
+    shape_plan: str = DEFAULT_SHAPE_PLAN,
+    shape_plan_seed: int | None = None,
+    prompt_token_counter: PromptTokenCounter | None = None,
+) -> dict[str, object]:
+    """Execute default-mode `--dry` / `--dry-run`: validate build flags, plan worlds and shape plan, and check prompt context limits with zero disk writes and zero writer construction."""
+    if count < 1:
+        raise ValueError(f"count must be >= 1, got {count}.")
+    if writer_kind not in ("mock", "ollama"):
+        raise ValueError(f"writer_kind must be 'mock' or 'ollama', got {writer_kind!r}.")
+    if max_retries < 0:
+        raise ValueError(f"max_retries must be >= 0, got {max_retries}.")
+    resolved_retry_form = "multi_turn" if multi_turn_retries else str(retry_form)
+    if resolved_retry_form not in VALID_RETRY_FORMS:
+        raise ValueError(
+            f"retry_form must be one of {sorted(VALID_RETRY_FORMS)}, got {resolved_retry_form!r}."
+        )
+    if goal_mode not in VALID_GOAL_MODES:
+        raise ValueError(
+            f"goal_mode must be one of {sorted(VALID_GOAL_MODES)}, got {goal_mode!r}."
+        )
+    if constraint_layout not in VALID_CONSTRAINT_LAYOUTS:
+        raise ValueError(
+            f"constraint_layout must be one of {sorted(VALID_CONSTRAINT_LAYOUTS)}, got {constraint_layout!r}."
+        )
+    if accepted_forms_line not in VALID_ACCEPTED_FORMS_LINES:
+        raise ValueError(
+            f"accepted_forms_line must be one of {sorted(VALID_ACCEPTED_FORMS_LINES)}, got {accepted_forms_line!r}."
+        )
+    if checker_profile not in VALID_CHECKER_PROFILES:
+        raise ValueError(
+            f"checker_profile must be one of {sorted(VALID_CHECKER_PROFILES)}, got {checker_profile!r}."
+        )
+    if shape_plan not in VALID_SHAPE_PLANS:
+        raise ValueError(
+            f"shape_plan must be one of {sorted(VALID_SHAPE_PLANS)}, got {shape_plan!r}."
+        )
+    if max_num_ctx < NUM_CTX_STEP_TOKENS:
+        raise ValueError(f"max_num_ctx must be >= {NUM_CTX_STEP_TOKENS}, got {max_num_ctx}.")
+    if max_num_ctx > DEFAULT_WRITER_MAX_NUM_CTX:
+        raise MaxNumCtxRefusalError(
+            f"REFUSED (MAX_NUM_CTX_CAP): max_num_ctx={max_num_ctx} exceeds the hard VRAM ceiling limit "
+            f"{DEFAULT_WRITER_MAX_NUM_CTX}."
+        )
+    resolved_think = bool(think)
+    resolved_num_predict = (
+        int(num_predict)
+        if num_predict is not None
+        else (DEFAULT_WRITER_THINK_NUM_PREDICT if resolved_think else DEFAULT_WRITER_NUM_PREDICT)
+    )
+    if resolved_num_predict < 1:
+        raise ValueError(f"num_predict must be >= 1, got {resolved_num_predict}.")
+
+    resolved_goal_mode = str(goal_mode)
+    resolved_constraint_layout = str(constraint_layout)
+    resolved_accepted_forms_line = str(accepted_forms_line)
+    resolved_checker_profile = str(checker_profile)
+    resolved_shape_plan = str(shape_plan)
+    resolved_shape_plan_seed = (
+        int(shape_plan_seed) if shape_plan_seed is not None else int(base_seed)
+    )
+
+    configs = make_balanced_configs(count, base_seed=base_seed)
+    worlds = [generate_world(cfg) for cfg in configs]
+    plan_bundle = generate_shape_plan(
+        worlds,
+        seed=resolved_shape_plan_seed,
+        block_size=SHAPE_PLAN_BLOCK_SIZE,
+    )
+    plan_by_sid: dict[str, list[dict[str, object]]] = plan_bundle["plan_by_scenario_id"]  # type: ignore[assignment]
+    prompt_template = load_writer_prompt_template(
+        goal_mode=resolved_goal_mode,
+        constraint_layout=resolved_constraint_layout,
+        accepted_forms_line=resolved_accepted_forms_line,
+        shape_plan=resolved_shape_plan,
+    )
+    ctx_over_cap_count = 0
+    for w in worlds:
+        scen_plan = plan_by_sid.get(w.scenario_id) if resolved_shape_plan != "off" else None
+        for r_idx in (0, 1):
+            prompt_text = format_writer_prompt(
+                w,
+                w.agents[r_idx],
+                prompt_template,
+                goal_mode=resolved_goal_mode,
+                constraint_layout=resolved_constraint_layout,
+                accepted_forms_line=resolved_accepted_forms_line,
+                shape_plan=resolved_shape_plan,
+                scenario_shape_plan=scen_plan,
+            )
+            messages = [{"role": "user", "content": prompt_text}]
+            p_tokens = (
+                count_prompt_tokens_exact(messages, think=resolved_think, counter=prompt_token_counter)
+                if prompt_token_counter is not None
+                else estimate_prompt_tokens(messages)
+            )
+            if not prompt_fits_num_ctx_cap(
+                p_tokens,
+                resolved_num_predict,
+                int(max_num_ctx),
+                margin=NUM_CTX_MARGIN_TOKENS,
+            ):
+                ctx_over_cap_count += 1
+
+    num_scenarios = len(worlds)
+    num_renderings = num_scenarios * 2
+    return {
+        "dry": True,
+        "mode": "default",
+        "writer": writer_kind,
+        "base_seed": int(base_seed),
+        "scenarios": num_scenarios,
+        "renderings": num_renderings,
+        "goal_mode": resolved_goal_mode,
+        "constraint_layout": resolved_constraint_layout,
+        "accepted_forms_line": resolved_accepted_forms_line,
+        "checker_profile": resolved_checker_profile,
+        "shape_plan": resolved_shape_plan,
+        "shape_plan_seed": resolved_shape_plan_seed,
+        "retry_form": resolved_retry_form,
+        "max_retries": int(max_retries),
+        "think": resolved_think,
+        "num_predict": resolved_num_predict,
+        "max_num_ctx": int(max_num_ctx),
+        "prompt_token_counter": describe_prompt_token_counter(prompt_token_counter),
+        "ctx_over_cap": ctx_over_cap_count,
+        "expected_call_counts": {
+            "render_calls": num_renderings * (1 + int(max_retries)),
+        },
+        "files_written": 0,
+    }
 
 
 def build_and_probe_dataset(
@@ -1322,10 +1530,26 @@ def main(
 
     parser = argparse.ArgumentParser(
         prog="udlab-gen",
-        description="Generate, write, seal, verify, and probe udlab release-1 cognitive-empathy scenarios.",
+        description=(
+            "Generate, write, seal, verify, and probe udlab release-1 cognitive-empathy scenarios. "
+            "Positional alias: `udlab-gen diagnose-paired <path>` is equivalent to `--diagnose-paired <path>`."
+        ),
+        epilog=(
+            "Environment variables: UDLAB_PRIVATE_SEED (256-bit hex sealing seed), "
+            "UDLAB_GPU_GRANT_ID (GPU grant ID for --writer ollama), "
+            f"{LLAMA_TOKENIZE_ENV} (path to llama-tokenize), "
+            f"{WRITER_GGUF_ENV} (path to pinned GGUF blob), "
+            "OLLAMA_MODELS (local Ollama models directory). "
+            "Exit codes: 0=ok, 1=refusal/verification failed, 2=usage error, 70=unexpected internal error."
+        ),
     )
     parser.add_argument("--count", type=int, default=300, help="Number of scenarios to generate (default: 300).")
-    parser.add_argument("--seed", type=int, default=20261030, help="Base deterministic generation seed.")
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=20261030,
+        help="Base deterministic generation seed (default: 20261030).",
+    )
     parser.add_argument(
         "--private-seed",
         type=str,
@@ -1336,12 +1560,12 @@ def main(
         "--out-dir",
         type=Path,
         default=Path("artifacts/r1_300"),
-        help="Output directory containing part_public/ and sealed_store/.",
+        help="Output directory containing part_public/ and sealed_store/ (default: artifacts/r1_300).",
     )
     parser.add_argument(
         "--write",
         action="store_true",
-        help="Run the scenario writer pass (paired with --writer ollama|mock).",
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--writer",
@@ -1452,7 +1676,7 @@ def main(
         "--grant-id",
         type=str,
         default=None,
-        help="Publisher GPU grant ID required when running --writer ollama.",
+        help="Publisher GPU grant ID required when running --writer ollama (or set UDLAB_GPU_GRANT_ID).",
     )
     parser.add_argument(
         "--llama-tokenize",
@@ -1578,11 +1802,90 @@ def main(
     )
     parser.add_argument(
         "--dry",
+        "--dry-run",
+        dest="dry",
         action="store_true",
         default=False,
-        help="With --stage5, build worlds and the plan and print counts without constructing a writer or writing files.",
+        help="Plan worlds and verify prompt context limits without constructing a writer or writing any files (supported in both default and --stage5 modes).",
     )
     args = parser.parse_args(raw_argv)
+
+    if args.write:
+        if args.dry:
+            parser.error("Cannot combine --write with --dry / --dry-run.")
+        print(
+            "warning: --write is deprecated and ignored (default builds always run the writer pass; "
+            "use --dry / --dry-run to preview without writing).",
+            file=sys.stderr,
+        )
+
+    if not args.stage5:
+        stage5_only_used: list[str] = []
+        if args.stage5_plan_seed is not None:
+            stage5_only_used.append("--stage5-plan-seed")
+        if args.stage5_rung_seed is not None:
+            stage5_only_used.append("--stage5-rung-seed")
+        if args.stage5_redo_b is not None:
+            stage5_only_used.append("--stage5-redo-b")
+        if args.stage5_redo_rung:
+            stage5_only_used.append("--stage5-redo-rung")
+        if args.stage5_s_code:
+            stage5_only_used.append("--stage5-s-code")
+        if args.stage5_seed_bank is not None:
+            stage5_only_used.append("--stage5-seed-bank")
+        if stage5_only_used:
+            parser.error(
+                f"{', '.join(stage5_only_used)} require --stage5."
+            )
+
+    if args.dry:
+        incompatible_with_dry: list[str] = []
+        if args.diagnose_paired is not None:
+            incompatible_with_dry.append("--diagnose-paired")
+        if args.paired_compare is not None:
+            incompatible_with_dry.append("--paired-compare")
+        if args.recheck is not None:
+            incompatible_with_dry.append("--recheck")
+        if args.verify_written is not None:
+            incompatible_with_dry.append("--verify-written")
+        if args.probe_only is not None:
+            incompatible_with_dry.append("--probe-only")
+        if not args.stage5 and args.paired_seed_bank is not None:
+            incompatible_with_dry.append("--paired-seed-bank")
+        if incompatible_with_dry:
+            parser.error(
+                f"Cannot combine --dry / --dry-run with {', '.join(incompatible_with_dry)}."
+            )
+
+    if args.count < 1:
+        parser.error(f"--count must be a positive integer, got {args.count}.")
+    if args.vram_halt_mib <= 0:
+        parser.error(f"--vram-halt-mib must be a positive integer, got {args.vram_halt_mib}.")
+    if args.max_retries < 0:
+        parser.error(f"--max-retries must be >= 0, got {args.max_retries}.")
+    if args.num_predict is not None and args.num_predict < 1:
+        parser.error(f"--num-predict must be >= 1, got {args.num_predict}.")
+    if args.max_num_ctx < NUM_CTX_STEP_TOKENS:
+        parser.error(f"--max-num-ctx must be >= {NUM_CTX_STEP_TOKENS}, got {args.max_num_ctx}.")
+    if args.server_port is not None and not (1 <= args.server_port <= 65535):
+        parser.error(f"--server-port must be between 1 and 65535, got {args.server_port}.")
+
+    if args.diagnose_paired is not None and not args.diagnose_paired.exists():
+        parser.error(f"--diagnose-paired path does not exist: {args.diagnose_paired}")
+    if args.paired_compare is not None:
+        for cmp_path in args.paired_compare:
+            if not cmp_path.exists():
+                parser.error(f"--paired-compare path does not exist: {cmp_path}")
+    if args.paired_seed_bank is not None and not args.paired_seed_bank.is_file():
+        parser.error(f"--paired-seed-bank file does not exist: {args.paired_seed_bank}")
+    if args.stage5_seed_bank is not None and not args.stage5_seed_bank.is_file():
+        parser.error(f"--stage5-seed-bank file does not exist: {args.stage5_seed_bank}")
+    if args.recheck is not None and not args.recheck.is_dir():
+        parser.error(f"--recheck directory does not exist: {args.recheck}")
+    if args.verify_written is not None and not args.verify_written.is_dir():
+        parser.error(f"--verify-written directory does not exist: {args.verify_written}")
+    if args.probe_only is not None and not args.probe_only.is_file():
+        parser.error(f"--probe-only file does not exist: {args.probe_only}")
 
     try:
         if args.stage5:
@@ -1599,63 +1902,61 @@ def main(
             )
             try:
                 prompt_token_counter = resolve_prompt_token_counter(args.llama_tokenize, args.writer_gguf)
+            except UdlabError:
+                raise
             except (ValueError, FileNotFoundError) as exc:
                 parser.error(str(exc))
-            try:
-                if args.dry:
-                    dry_out = run_stage5_dry(
-                        count=args.count,
-                        base_seed=args.seed,
-                        seed_bank=resolved_stage5_seed_bank,
-                        stage5_plan_seed=args.stage5_plan_seed,
-                        max_retries=args.max_retries,
-                        num_predict=args.num_predict,
-                        max_num_ctx=args.max_num_ctx,
-                        think=bool(args.think),
-                        goal_mode=args.goal_mode,
-                        prompt_token_counter=prompt_token_counter,
-                    )
-                    print(json.dumps(dry_out, sort_keys=True))
-                    return 0
-                resolved_redo_b: bool | list[str]
-                if args.stage5_redo_b is None:
-                    resolved_redo_b = False
-                elif len(args.stage5_redo_b) == 0:
-                    resolved_redo_b = True
-                else:
-                    resolved_redo_b = list(args.stage5_redo_b)
-                stage5_rec = run_stage5_pipeline(
+            if args.dry:
+                dry_out = run_stage5_dry(
                     count=args.count,
                     base_seed=args.seed,
                     seed_bank=resolved_stage5_seed_bank,
-                    output_dir=args.out_dir,
-                    writer_kind=args.writer,
                     stage5_plan_seed=args.stage5_plan_seed,
-                    stage5_rung_seed=args.stage5_rung_seed,
-                    redo_b=resolved_redo_b,
-                    redo_rung=bool(args.stage5_redo_rung),
-                    s_code_say=bool(args.stage5_s_code),
-                    vram_halt_mib=args.vram_halt_mib,
+                    max_retries=args.max_retries,
                     num_predict=args.num_predict,
                     max_num_ctx=args.max_num_ctx,
                     think=bool(args.think),
-                    max_retries=args.max_retries,
-                    retry_form=args.retry_form,
-                    multi_turn_retries=bool(args.multi_turn_retries),
                     goal_mode=args.goal_mode,
-                    presence_penalty=args.presence_penalty,
-                    grant_id=args.grant_id,
-                    resume=bool(args.resume),
-                    server_port=args.server_port,
-                    http_transport=http_transport,
-                    rewrite_client=rewrite_client,
-                    vram_probe=vram_probe,
-                    popen_factory=popen_factory,
                     prompt_token_counter=prompt_token_counter,
                 )
-            except (Stage5PipelineError, MaxNumCtxRefusalError) as exc:
-                print(str(exc), file=sys.stderr)
-                return 1
+                print(json.dumps(dry_out, sort_keys=True))
+                return 0
+            resolved_redo_b: bool | list[str]
+            if args.stage5_redo_b is None:
+                resolved_redo_b = False
+            elif len(args.stage5_redo_b) == 0:
+                resolved_redo_b = True
+            else:
+                resolved_redo_b = list(args.stage5_redo_b)
+            stage5_rec = run_stage5_pipeline(
+                count=args.count,
+                base_seed=args.seed,
+                seed_bank=resolved_stage5_seed_bank,
+                output_dir=args.out_dir,
+                writer_kind=args.writer,
+                stage5_plan_seed=args.stage5_plan_seed,
+                stage5_rung_seed=args.stage5_rung_seed,
+                redo_b=resolved_redo_b,
+                redo_rung=bool(args.stage5_redo_rung),
+                s_code_say=bool(args.stage5_s_code),
+                vram_halt_mib=args.vram_halt_mib,
+                num_predict=args.num_predict,
+                max_num_ctx=args.max_num_ctx,
+                think=bool(args.think),
+                max_retries=args.max_retries,
+                retry_form=args.retry_form,
+                multi_turn_retries=bool(args.multi_turn_retries),
+                goal_mode=args.goal_mode,
+                presence_penalty=args.presence_penalty,
+                grant_id=args.grant_id,
+                resume=bool(args.resume),
+                server_port=args.server_port,
+                http_transport=http_transport,
+                rewrite_client=rewrite_client,
+                vram_probe=vram_probe,
+                popen_factory=popen_factory,
+                prompt_token_counter=prompt_token_counter,
+            )
             print(json.dumps(stage5_rec["summary"], sort_keys=True))
             return 0
 
@@ -1680,6 +1981,8 @@ def main(
         if args.paired_seed_bank is not None:
             try:
                 prompt_token_counter = resolve_prompt_token_counter(args.llama_tokenize, args.writer_gguf)
+            except UdlabError:
+                raise
             except (ValueError, FileNotFoundError) as exc:
                 parser.error(str(exc))
             paired_base_dir = args.paired_out.parent if args.paired_out is not None else args.out_dir
@@ -1742,11 +2045,36 @@ def main(
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0 if probe_passed else 1
 
-        resolved_private_seed = args.private_seed or os.environ.get("UDLAB_PRIVATE_SEED") or None
         try:
             prompt_token_counter = resolve_prompt_token_counter(args.llama_tokenize, args.writer_gguf)
+        except UdlabError:
+            raise
         except (ValueError, FileNotFoundError) as exc:
             parser.error(str(exc))
+
+        if args.dry:
+            dry_summary = run_default_dry(
+                count=args.count,
+                base_seed=args.seed,
+                writer_kind=args.writer,
+                num_predict=args.num_predict,
+                max_num_ctx=args.max_num_ctx,
+                think=bool(args.think),
+                max_retries=args.max_retries,
+                retry_form=args.retry_form,
+                multi_turn_retries=bool(args.multi_turn_retries),
+                goal_mode=args.goal_mode,
+                constraint_layout=args.constraint_layout,
+                accepted_forms_line=args.accepted_forms_line,
+                checker_profile=args.checker_profile,
+                shape_plan=args.shape_plan,
+                shape_plan_seed=args.shape_plan_seed,
+                prompt_token_counter=prompt_token_counter,
+            )
+            print(json.dumps(dry_summary, indent=2, sort_keys=True))
+            return 0
+
+        resolved_private_seed = args.private_seed or os.environ.get("UDLAB_PRIVATE_SEED") or None
         summary = build_and_probe_dataset(
             count=args.count,
             base_seed=args.seed,
@@ -1778,22 +2106,26 @@ def main(
         )
         print(json.dumps(summary, indent=2, sort_keys=True))
         return 0
+    except MaxNumCtxRefusalError as exc:
+        print(exc.format_cli(), file=sys.stderr)
+        return exc.exit_code
     except RenderCheckError as exc:
-        print(
-            format_non_sealed_refusal_reason(
-                check_id=exc.check_id,
-                event_index=exc.event_index,
-                event_kind=exc.event_kind,
-                failing_sentence_sha256=exc.failing_sentence_sha256,
-                failing_sentence_offset=exc.failing_sentence_offset,
-                failing_sentence_length=exc.failing_sentence_length,
-            ),
-            file=sys.stderr,
+        safe_reason = format_non_sealed_refusal_reason(
+            check_id=exc.check_id,
+            event_index=exc.event_index,
+            event_kind=exc.event_kind,
+            failing_sentence_sha256=exc.failing_sentence_sha256,
+            failing_sentence_offset=exc.failing_sentence_offset,
+            failing_sentence_length=exc.failing_sentence_length,
         )
-        return 1
-    except SealingError as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
+        if exc.hint:
+            print(f"{safe_reason}\n  hint: {exc.hint}", file=sys.stderr)
+        else:
+            print(safe_reason, file=sys.stderr)
+        return exc.exit_code
+    except UdlabError as exc:
+        print(exc.format_cli(), file=sys.stderr)
+        return exc.exit_code
 
 
 INTERNAL_EXIT: int = 70  # EX_SOFTWARE: kept apart from 1 (refusal) and 2 (usage)

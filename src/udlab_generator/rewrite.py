@@ -67,6 +67,7 @@ from udlab_generator.render import (
     event_shape_plan_variant,
     match_rendering_event_forms,
     normalize_prose_line_endings,
+    require_loopback_ollama_url,
 )
 from udlab_generator.shape_templates import (
     ALL_TEMPLATE_FORMS,
@@ -470,7 +471,7 @@ def _invoke_rewrite_client(
         else:
             resp = client("POST", chat_url, payload)
     elif hasattr(client, "_transport") and callable(client._transport):
-        base = str(getattr(client, "base_url", DEFAULT_OLLAMA_BASE_URL)).rstrip("/")
+        base = require_loopback_ollama_url(str(getattr(client, "base_url", DEFAULT_OLLAMA_BASE_URL)))
         resp = client._transport("POST", f"{base}/api/chat", payload)
     elif hasattr(client, "chat") and callable(client.chat):
         resp = client.chat(payload)
@@ -528,7 +529,8 @@ def call_rewrite(
             "num_ctx": REWRITE_NUM_CTX,
         },
     }
-    chat_url = f"{base_url.rstrip('/')}/api/chat"
+    clean_base = require_loopback_ollama_url(base_url)
+    chat_url = f"{clean_base}/api/chat"
 
     t0 = time.perf_counter()
     try:

@@ -8,6 +8,7 @@ import itertools
 import re
 from typing import Any, Literal
 
+from udlab_generator.errors import UdlabError
 from udlab_generator.world import (
     CONTAINER_BAY_STATION,
     DOMAINS,
@@ -37,8 +38,14 @@ STAGE_BY_QUESTION_TYPE: dict[QuestionType, Literal[1, 2, 3, 4]] = {
 YES_NO_PREFIX_RE = re.compile(r"^\s*(?:does|do|did|is|are|was|were|can|could|has|have|had|will|would|should)\b", re.I)
 
 
-class UnknowableConstructionError(ValueError):
+class UnknowableConstructionError(UdlabError, ValueError):
     """Raised when a `U` item violates identical-trace or question-form constraints."""
+
+    default_code = "UNKNOWABLE_CONSTRUCTION"
+    default_hint = (
+        "Ensure the unknowable (`U`) spec has identical counterfactual traces, distinct alternatives, "
+        "a `Who`/`Why` stem, and no leaked actor or stated_reason in the event log."
+    )
 
 
 @dataclass(frozen=True)

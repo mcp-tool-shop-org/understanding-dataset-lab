@@ -7,7 +7,7 @@
   ],
   "breaks": [
     {
-      "doors": 2,
+      "doors": 3,
       "importedBy": [
         "fuzz"
       ],
@@ -17,6 +17,14 @@
       "kind": "part",
       "name": "src",
       "partLabel": "src"
+    },
+    {
+      "doors": 2,
+      "importedBy": [],
+      "importedByTests": [],
+      "kind": "part",
+      "name": "site",
+      "partLabel": "the site"
     },
     {
       "doors": 1,
@@ -41,26 +49,58 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 3,
       "assigned": 0,
-      "changed": 2,
+      "changed": 30,
       "moved": 0,
-      "parts": 2,
+      "parts": 6,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "ci's push trigger now also names `site/**` and no longer names `site/package*.json`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "ci now also runs site/astro.config.mjs and site/src/.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "site/astro.config.mjs",
+          "site/src/"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "Release (.github/workflows/release.yml) is a new door. It starts when a tag matching `v*` is pushed. It checks src/udlab_generator/.",
+        "subjects": [
+          ".github/workflows/release.yml",
+          "src/udlab_generator/"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "pyproject.toml is now also read by .github/workflows/release.yml.",
+        "subjects": [
+          "pyproject.toml",
+          ".github/workflows/release.yml"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-08; 2 files changed content.",
+        "sentence": "3 files added and 30 changed content, across 6 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "3a655b92af3229c0c8d5090f6d4f1642423e3364",
-      "generatedAt": "2026-12-08T16:14:39.457Z"
+      "commit": "56bbdad0a920a6aa52c6ab90066dd4bfb8994e72",
+      "generatedAt": "2026-12-09T18:44:32.923Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [
     {
@@ -144,9 +184,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 5 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "56bbdad0a920a6aa52c6ab90066dd4bfb8994e72",
+  "commit": "4c8b5efc1e68f59ed68c80ea2d78e775f5d2751d",
   "defaultBranch": "main",
-  "derived": "8 parts, mostly Python (25 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 4 doors; the busiest is ci, which reaches 4 parts. It deploys a site to GitHub Pages. People run udlab-gen.",
+  "derived": "8 parts, mostly Python (27 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.",
   "doors": [
     {
       "checks": [
@@ -173,20 +213,27 @@
           "files": 1
         },
         {
+          "boundary": "site",
+          "depth": 0,
+          "files": 5
+        },
+        {
           "boundary": "src",
           "depth": 0,
-          "files": 11
+          "files": 12
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 12
+          "files": 13
         }
       ],
       "runs": [
-        "tests/"
+        "tests/",
+        "site/astro.config.mjs",
+        "site/src/"
       ],
-      "runsCount": 1,
+      "runsCount": 3,
       "runsMore": 0,
       "sends": [
         "uploads coverage to Codecov"
@@ -230,6 +277,37 @@
       ]
     },
     {
+      "checks": [
+        "src/udlab_generator/"
+      ],
+      "checksCount": 1,
+      "checksMore": 0,
+      "file": ".github/workflows/release.yml",
+      "id": ".github/workflows/release.yml",
+      "landings": [],
+      "name": "Release",
+      "pushes": false,
+      "reach": [
+        {
+          "boundary": "src",
+          "depth": 0,
+          "files": 12
+        }
+      ],
+      "runs": [],
+      "runsCount": 0,
+      "runsMore": 0,
+      "sends": [
+        "publishes to PyPI",
+        "creates a GitHub release",
+        "uploads release-assets/* and files named at run time to the release"
+      ],
+      "stages": [],
+      "triggers": [
+        "when a tag matching `v*` is pushed"
+      ]
+    },
+    {
       "checks": [],
       "checksCount": 0,
       "checksMore": 0,
@@ -266,7 +344,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 10
+          "files": 11
         }
       ],
       "runs": [
@@ -291,7 +369,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-09T18:44:32.923Z",
+  "generatedAt": "2026-12-29T12:39:30.682Z",
   "limits": [
     "7 reads use paths built at run time and are not named here.",
     "26 writes and 59 reads go to a path their caller passes, not to this repository.",
@@ -327,15 +405,16 @@
     "src/udlab_generator/cli.py",
     "src/udlab_generator/render.py",
     "src/udlab_generator/world.py",
-    "src/udlab_generator/keys.py"
+    "src/udlab_generator/keys.py",
+    "src/udlab_generator/errors.py"
   ],
-  "startReason": "This path follows udlab-gen (a command people run) from its entry, since ci runs only tests and checks.",
+  "startReason": "This path follows udlab-gen (a command people run) from its entry, since ci runs only tests, scripts that import no code here and checks.",
   "summary": "understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts them into prose with a local writer model, checks every rendering against the plan, and seals the code-made answer keys with a private seed.",
   "summaryFrom": "person",
-  "testFiles": 29,
+  "testFiles": 30,
   "testedBy": {
     "scripts": 1,
-    "src": 10
+    "src": 11
   },
   "testedCodeParts": 2,
   "unnamedWrites": 0,

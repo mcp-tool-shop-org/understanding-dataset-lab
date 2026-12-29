@@ -337,14 +337,34 @@ def test_n2_m3_was_verb_by_actor_from_to_order_pinned() -> None:
 
 
 def test_console_main_prints_internal_error_without_traceback(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The `udlab-gen` console entry turns an unexpected error into `error: INTERNAL` and exit 70, with no traceback."""
+    """The `udlab-gen` console entry turns an unexpected error into `error: INTERNAL` and exit 70, with no traceback,
+    while missing user-supplied paths exit with usage code 2."""
+    import udlab_generator.cli as cli_mod
     from udlab_generator.cli import INTERNAL_EXIT, console_main
 
-    code = console_main(["--probe-only", str(tmp_path / "missing.sealed.jsonl")])
+    # 1. Missing --probe-only path is a routine usage error (exit 2), not an internal error.
+    with pytest.raises(SystemExit) as usage_exc:
+        console_main(["--probe-only", str(tmp_path / "missing.sealed.jsonl")])
+    assert usage_exc.value.code == 2
+    usage_err = capsys.readouterr().err
+    assert "does not exist" in usage_err
+    assert "error: INTERNAL" not in usage_err
+
+    # 2. Genuine unexpected internal failure produces `error: INTERNAL` and exit 70 with no traceback.
+    probe_file = tmp_path / "present.sealed.jsonl"
+    probe_file.write_text("", encoding="utf-8")
+
+    def _boom(_path: Path) -> dict[str, object]:
+        raise RuntimeError("simulated unexpected crash")
+
+    monkeypatch.setattr(cli_mod, "run_probe_only", _boom)
+    code = console_main(["--probe-only", str(probe_file)])
     err = capsys.readouterr().err
     assert code == INTERNAL_EXIT == 70
-    assert "error: INTERNAL: FileNotFoundError:" in err
+    assert "error: INTERNAL: RuntimeError: simulated unexpected crash" in err
     assert "hint:" in err
     assert "Traceback" not in err

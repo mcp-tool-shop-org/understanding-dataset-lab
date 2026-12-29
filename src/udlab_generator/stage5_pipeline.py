@@ -32,6 +32,7 @@ import time
 from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import urlsplit
 
+from .errors import UdlabError
 from .world import World, generate_world, make_balanced_configs
 from .render import (
     ATTEMPT_0_TEMPERATURE,
@@ -76,6 +77,7 @@ from .render import (
     prompt_fits_num_ctx_cap,
     render_world_template,
     render_world_template_goal_tokens,
+    require_loopback_ollama_url,
     splice_goal_tokens,
     world_from_scenario_seed,
 )
@@ -122,16 +124,39 @@ MODEL_GENERATION_API_PATHS: frozenset[str] = frozenset(
 )
 
 
-class Stage5PipelineError(RuntimeError):
+STAGE5_HASHED_MODULES: tuple[str, ...] = (
+    "render.py",
+    "shape_templates.py",
+    "rewrite.py",
+    "stage5_pipeline.py",
+    "world.py",
+    "keys.py",
+    "sealing.py",
+)
+
+
+class Stage5PipelineError(UdlabError, RuntimeError):
     """Base error for Stage 5 pipeline refusals and stops (carries `failure_class` with no prose)."""
 
-    def __init__(self, failure_class: str, message: str) -> None:
-        super().__init__(message)
+    default_code = "STAGE5_PIPELINE_ERROR"
+    default_hint = "Inspect stage5_run_record.json and stage5_status.json for the stop reason."
+
+    def __init__(self, failure_class: str, message: str, *, hint: str | None = None) -> None:
         self.failure_class = failure_class
+        super().__init__(
+            message,
+            code=failure_class,
+            hint=self.default_hint if hint is None else hint,
+            exit_code=1,
+        )
 
 
 class Stage5SLtBStopError(Stage5PipelineError):
     """Raised when a rendering has `b_passed=True` and `s_passed=False` (`STAGE5_S_LT_B`)."""
+
+    default_hint = (
+        "Inspect s_fault_rule_ids in stage5_run_record.json and pass `--stage5-redo-b` before resuming."
+    )
 
     def __init__(
         self,
@@ -149,18 +174,26 @@ class Stage5SLtBStopError(Stage5PipelineError):
             f"STAGE5_S_LT_B: scenario_id={scenario_id} rendering_index={rendering_index} "
             f"b_fault_rule_ids={self.b_fault_rule_ids} s_fault_rule_ids={self.s_fault_rule_ids}"
         )
-        super().__init__("STAGE5_S_LT_B", msg)
+        super().__init__("STAGE5_S_LT_B", msg, hint=self.default_hint)
 
 
 class Stage5ResumeNoPlanSeedError(Stage5PipelineError):
     """Raised when `--resume` is requested on a record lacking an integer `plan_seed` or `rung_seed` (`STAGE5_RESUME_NO_PLAN_SEED`)."""
 
+    default_hint = (
+        "Start a fresh `--stage5` run or point `--out-dir` to a directory with a valid `stage5_run_record.json`."
+    )
+
     def __init__(self, message: str = "STAGE5_RESUME_NO_PLAN_SEED: resume record has no plan_seed.") -> None:
-        super().__init__("STAGE5_RESUME_NO_PLAN_SEED", message)
+        super().__init__("STAGE5_RESUME_NO_PLAN_SEED", message, hint=self.default_hint)
 
 
 class Stage5ResumeAfterSLtBError(Stage5PipelineError):
     """Raised when `--resume` is requested after an `S_LT_B` stop without resetting the stopped rendering (`STAGE5_RESUME_AFTER_S_LT_B`)."""
+
+    default_hint = (
+        "Pass `--stage5-redo-b <scenario_id>:<rendering_index>` (and `--stage5-redo-rung` if sampled by the rung) before resuming."
+    )
 
     def __init__(self, *, scenario_id: str, rendering_index: int) -> None:
         self.scenario_id = scenario_id
@@ -169,11 +202,13 @@ class Stage5ResumeAfterSLtBError(Stage5PipelineError):
             f"STAGE5_RESUME_AFTER_S_LT_B: cannot resume after S_LT_B stop on "
             f"scenario_id={scenario_id} rendering_index={self.rendering_index} without explicit --stage5-redo-b."
         )
-        super().__init__("STAGE5_RESUME_AFTER_S_LT_B", msg)
+        super().__init__("STAGE5_RESUME_AFTER_S_LT_B", msg, hint=self.default_hint)
 
 
 class Stage5RedoBSampledByRungError(Stage5PipelineError):
     """Raised when `--stage5-redo-b` targets a rendering sampled by the rung without `--stage5-redo-rung` (`STAGE5_REDO_B_SAMPLED_BY_RUNG`)."""
+
+    default_hint = "Pass `--stage5-redo-rung` alongside `--stage5-redo-b` to reset and re-run the rung."
 
     def __init__(self, sampled_renderings: Sequence[tuple[str, int]]) -> None:
         self.sampled_renderings = [(str(s), int(r)) for s, r in sampled_renderings]
@@ -182,11 +217,16 @@ class Stage5RedoBSampledByRungError(Stage5PipelineError):
             f"STAGE5_REDO_B_SAMPLED_BY_RUNG: --stage5-redo-b affects rendering(s) sampled by the rung "
             f"{formatted}; pass --stage5-redo-rung to reset the rung."
         )
-        super().__init__("STAGE5_REDO_B_SAMPLED_BY_RUNG", msg)
+        super().__init__("STAGE5_REDO_B_SAMPLED_BY_RUNG", msg, hint=self.default_hint)
 
 
 class Stage5ResumeEnvChangedError(Stage5PipelineError):
     """Raised when `--resume` detects environment or module SHA-256 drift (`STAGE5_RESUME_ENV_CHANGED`)."""
+
+    default_hint = (
+        "Resume with matching writer model, Ollama version, num_predict, max_num_ctx, and generator modules, "
+        "or start a fresh `--out-dir`."
+    )
 
     def __init__(self, drifted_fields: Sequence[str]) -> None:
         self.drifted_fields = [str(f) for f in drifted_fields]
@@ -194,11 +234,15 @@ class Stage5ResumeEnvChangedError(Stage5PipelineError):
             f"STAGE5_RESUME_ENV_CHANGED: resume refused due to environment drift in "
             f"{json.dumps(self.drifted_fields)}"
         )
-        super().__init__("STAGE5_RESUME_ENV_CHANGED", msg)
+        super().__init__("STAGE5_RESUME_ENV_CHANGED", msg, hint=self.default_hint)
 
 
 class Stage5RungSampleShortError(Stage5PipelineError):
     """Raised when fewer than 20 eligible `say` events (at most 1 per rendering) exist for any rung target (`STAGE5_RUNG_SAMPLE_SHORT`)."""
+
+    default_hint = (
+        "Increase `--count` or use a larger `--stage5-seed-bank` so at least 20 passing-B renderings are eligible per SAY target."
+    )
 
     def __init__(self, counts: Mapping[str, int]) -> None:
         self.counts = {str(k): int(v) for k, v in counts.items()}
@@ -206,11 +250,15 @@ class Stage5RungSampleShortError(Stage5PipelineError):
             f"STAGE5_RUNG_SAMPLE_SHORT: fewer than {STAGE5_RUNG_PER_TARGET} eligible say events "
             f"(at most 1 per rendering) from passing B renderings: {json.dumps(self.counts, sort_keys=True)}"
         )
-        super().__init__("STAGE5_RUNG_SAMPLE_SHORT", msg)
+        super().__init__("STAGE5_RUNG_SAMPLE_SHORT", msg, hint=self.default_hint)
 
 
 class Stage5PartialOffloadError(Stage5PipelineError):
     """Raised when `/api/ps` on the owned endpoint or `127.0.0.1:11434` reports partial GPU offload (`size_vram < size`), stating whether the offloaded model is the run's own model or another seat's model."""
+
+    default_hint = (
+        "Free GPU VRAM or unload competing models so Ollama loads the writer model 100% on GPU (`size_vram == size`)."
+    )
 
     def __init__(
         self,
@@ -231,16 +279,15 @@ class Stage5PartialOffloadError(Stage5PipelineError):
             f"STAGE5_PARTIAL_OFFLOAD: partial offload detected on {self.endpoint} "
             f"for model={self.model} ({self.model_owner}; size_vram={self.size_vram} < size={self.size})"
         )
-        super().__init__("STAGE5_PARTIAL_OFFLOAD", msg)
-
+        super().__init__("STAGE5_PARTIAL_OFFLOAD", msg, hint=self.default_hint)
 
 
 def compute_stage5_module_sha256s() -> dict[str, str]:
-    """Compute SHA-256 digests of the checker, template, and guard modules (`render.py`, `shape_templates.py`, `rewrite.py`)."""
+    """Compute SHA-256 digests of all seven core generator modules hashed for Stage 5 `--resume` drift checks."""
     pkg_dir = Path(__file__).resolve().parent
     return {
         name: hashlib.sha256((pkg_dir / name).read_bytes()).hexdigest()
-        for name in ("render.py", "shape_templates.py", "rewrite.py")
+        for name in STAGE5_HASHED_MODULES
     }
 
 
@@ -1123,8 +1170,8 @@ def check_endpoints_partial_offload(
     own model or another seat's model.
     """
     resolved_own_tags = _normalize_own_model_tags(model_tag, own_model_tags=own_model_tags)
-    owned_ep = _format_model_endpoint(owned_base_url)
-    default_ep = _format_model_endpoint(default_base_url)
+    owned_ep = _format_model_endpoint(require_loopback_ollama_url(owned_base_url))
+    default_ep = _format_model_endpoint(require_loopback_ollama_url(default_base_url))
     endpoints: list[str] = [owned_ep]
     if default_ep not in endpoints:
         endpoints.append(default_ep)
@@ -1185,7 +1232,7 @@ def unload_and_verify_default_endpoint_empty(
     (since this run loaded none on `default_base_url`), and `unload_skipped_reason` is set.
     """
     resolved_own_tags = _normalize_own_model_tags(model_tag, own_model_tags=own_model_tags)
-    default_ep = _format_model_endpoint(default_base_url)
+    default_ep = _format_model_endpoint(require_loopback_ollama_url(default_base_url))
     ps_url = f"{default_ep}/api/ps"
     chat_url = f"{default_ep}/api/chat"
     calls_to_default = sum(
@@ -1472,8 +1519,9 @@ def _check_resume_environment_drift(
 
     prev_mod_shas = existing_record.get("module_sha256s")
     if isinstance(prev_mod_shas, Mapping):
-        for mod_name in ("render.py", "shape_templates.py", "rewrite.py"):
-            if prev_mod_shas.get(mod_name) != current_module_sha256s.get(mod_name):
+        checked_mods = tuple(dict.fromkeys((*STAGE5_HASHED_MODULES, *current_module_sha256s.keys())))
+        for mod_name in checked_mods:
+            if mod_name not in prev_mod_shas or prev_mod_shas.get(mod_name) != current_module_sha256s.get(mod_name):
                 drifted.append(f"module_sha256s.{mod_name}")
     else:
         drifted.append("module_sha256s")

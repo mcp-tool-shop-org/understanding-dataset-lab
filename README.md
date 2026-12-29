@@ -86,7 +86,8 @@ uv run pytest
 - Python 3.15 or newer; `uv` installs it if needed.
 - The first command writes a public part (`part_public/`) and a sealed store (`sealed_store/`) under `artifacts/demo/`,
   a folder Git ignores.
-- `uv run udlab-gen --help` lists every option.
+- Add `--dry` / `--dry-run` (in default or `--stage5` mode) to plan worlds and check context caps with zero disk writes.
+- `uv run udlab-gen --help` lists every option, default, positional alias (`diagnose-paired`), and environment variable.
 
 ## What stays private
 
