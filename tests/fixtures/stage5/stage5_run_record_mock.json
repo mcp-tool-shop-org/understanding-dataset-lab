@@ -21,9 +21,9 @@
   },
   "module_sha256s": {
     "keys.py": "2e828645b838e49ab78df34e49f9200e6c19dc6be4672d801d6545239c3bb272",
-    "render.py": "b76c83f401c9ff2f27dddaea8e02768866d0078e70c0d4f31b9d612e06b6a943",
+    "render.py": "66302374749bd7dd65d4fce428ab020f07a8722fe1d5dc57dd706f2be87f485c",
     "rewrite.py": "9d60ac80f10d56de8923943a51fea0c312425f3d58ebcf1bbabc7c32bd2b0d6c",
-    "sealing.py": "0dc6c210dc691d2d9c8ea13f7918e8b18634336bfb9a9db36f04cbb1a44f6dd3",
+    "sealing.py": "2f512ccba987487d7a639c142e36415be23daaf6ada99cc3ec76eddb6c62b9d5",
     "shape_templates.py": "869c3ad463ce2d811f6b93dfa363099bdb7ed6c156b7df8fd346dce5fc31cee5",
     "stage5_pipeline.py": "d2fe5665af9c2bdb4edde99dead7c9613a8f8b160504e68e915e4c1e8a5faeeb",
     "world.py": "9eaa3e297a91ee18c2e9de1356a9aef2bf5d9cbb735ea95ed6e3b3c66042d884"
