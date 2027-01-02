@@ -78,7 +78,7 @@ The default writer is a CPU mock, so the whole pipeline runs on any machine:
 ```bash
 git clone https://github.com/mcp-tool-shop-org/understanding-dataset-lab
 cd understanding-dataset-lab
-uv run udlab-gen --count 3 --out-dir artifacts/demo
+uv run udlab-gen --count 10 --out-dir artifacts/demo
 uv run udlab-gen --probe-only artifacts/demo/sealed_store/keys.sealed.jsonl
 uv run pytest
 ```

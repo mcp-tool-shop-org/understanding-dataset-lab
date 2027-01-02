@@ -17,11 +17,11 @@ The default writer is a **CPU mock**: a template writer that needs no model. Eve
 ```bash
 git clone https://github.com/mcp-tool-shop-org/understanding-dataset-lab
 cd understanding-dataset-lab
-uv run udlab-gen --count 3 --out-dir artifacts/demo
+uv run udlab-gen --count 10 --out-dir artifacts/demo
 ```
 
 That does three things:
-- it plans three scenes and writes them with the mock;
+- it plans ten scenes and writes them with the mock;
 - it seals each scene's key with a fresh private seed;
 - it prints a JSON summary.
 

@@ -255,7 +255,7 @@ scrub_stream() {
   sed -E \
     -e 's/colab-runtime-proxy-token=[^ "'"'"'&;,)\]}]+/colab-runtime-proxy-token=[REDACTED]/g' \
     -e 's/([Bb][Ee][Aa][Rr][Ee][Rr][[:space:]]+)[A-Za-z0-9._~+\/=-]+/\1[REDACTED]/g' \
-    -e 's/([Aa][Cc][Cc][Ee][Ss][Ss]_[Tt][Oo][Kk][Ee][Nn]|[Rr][Ee][Ff][Rr][Ee][Ss][Hh]_[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy])([[:space:]]*[:=][[:space:]]*["'"'"']?)[^ "'"'"'&,;}\\]+/\1\2[REDACTED]/g' \
+    -e 's/([Aa][Cc][Cc][Ee][Ss][Ss]_[Tt][Oo][Kk][Ee][Nn]|[Rr][Ee][Ff][Rr][Ee][Ss][Hh]_[Tt][Oo][Kk][Ee][Nn]|[Ii][Dd]_[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Cc][Ll][Ii][Ee][Nn][Tt]_[Ss][Ee][Cc][Rr][Ee][Tt])(["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"']?)[^ "'"'"'&,;}\\]+/\1\2[REDACTED]/g' \
     -e 's/ya29\.[A-Za-z0-9._-]+/[REDACTED_OAUTH_TOKEN]/g' \
     -e 's/1\/\/[A-Za-z0-9._-]+/[REDACTED_OAUTH_TOKEN]/g' \
     -e 's/eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/[REDACTED_JWT]/g' \
@@ -800,8 +800,10 @@ PRE_ACCOUNT_RATE="0.0"
 if [[ "$MODE" != "stub" ]]; then
   PRE_READ=""
   PRE_COUNT=""
+  USAGE_OUT=""
   USAGE_RC=0
-  read -r PRE_READ PRE_COUNT <<< "$(read_usage_rate_count)" || USAGE_RC=$?
+  USAGE_OUT="$(read_usage_rate_count)" || USAGE_RC=$?
+  read -r PRE_READ PRE_COUNT <<< "${USAGE_OUT:-- -}"
   if colab_rc_is_timeout "$USAGE_RC"; then
     flock -u 9 || true
     RUN_WHY="COLAB_USAGE_TIMEOUT: pre-open colab usage timed out (${USAGE_TIMEOUT_SECONDS}s + ${COLAB_KILL_GRACE_SECONDS}s grace, rc=$USAGE_RC)"
@@ -901,8 +903,10 @@ PY
     RATE_POLL_ATTEMPT=$(( RATE_POLL_ATTEMPT + 1 ))
     POST_READ=""
     POST_COUNT=""
+    POST_USAGE_OUT=""
     POST_USAGE_RC=0
-    read -r POST_READ POST_COUNT <<< "$(read_usage_rate_count)" || POST_USAGE_RC=$?
+    POST_USAGE_OUT="$(read_usage_rate_count)" || POST_USAGE_RC=$?
+    read -r POST_READ POST_COUNT <<< "${POST_USAGE_OUT:-- -}"
     if colab_rc_is_timeout "$POST_USAGE_RC"; then
       flock -u 9 || true
       RUN_WHY="COLAB_USAGE_TIMEOUT: post-open colab usage timed out on session $S (rc=$POST_USAGE_RC)"

@@ -85,7 +85,7 @@ BEARER_TOKEN_RE = re.compile(
     re.IGNORECASE,
 )
 KV_SECRET_RE = re.compile(
-    r'(\b(?:access_token|refresh_token|id_token|api[_-]?key|client_secret)\b\s*[:=]\s*["\']?)(?!\[REDACTED\])[^\s"\'&,;}\]\\]+',
+    r'(\b(?:access_token|refresh_token|id_token|api[_-]?key|client_secret)\b["\']?\s*[:=]\s*["\']?)(?!\[REDACTED\])[^\s"\'&,;}\]\\]+',
     re.IGNORECASE,
 )
 OAUTH_YA29_RE = re.compile(r"ya29\.[A-Za-z0-9._-]+")

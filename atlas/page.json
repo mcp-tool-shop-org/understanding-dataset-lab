@@ -51,22 +51,22 @@
     "fileCounts": {
       "added": 1,
       "assigned": 0,
-      "changed": 2,
+      "changed": 14,
       "moved": 0,
-      "parts": 2,
+      "parts": 4,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2027-01-02; 1 file added and 2 changed content.",
+        "sentence": "Nothing structural changed since 2027-01-02; 1 file added and 14 changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "347c2b26e158c82d8218363cd15f5075faa345ff",
-      "generatedAt": "2027-01-02T09:09:51.176Z"
+      "commit": "051bec29d6afbbbb3c93939f5563ab5103cb79ed",
+      "generatedAt": "2027-01-02T13:13:38.146Z"
     },
     "unchanged": true
   },
@@ -153,9 +153,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 5 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 1,
-  "commit": "051bec29d6afbbbb3c93939f5563ab5103cb79ed",
+  "commit": "aacbef3e67332551c46acb027538d0b544f0c3cf",
   "defaultBranch": "main",
-  "derived": "8 parts, mostly Python (30 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.",
+  "derived": "8 parts, mostly Python (31 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.",
   "doors": [
     {
       "checks": [
@@ -194,7 +194,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 15
+          "files": 16
         }
       ],
       "runs": [
@@ -338,7 +338,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T13:13:38.146Z",
+  "generatedAt": "2027-01-02T14:49:13.489Z",
   "limits": [
     "7 reads use paths built at run time and are not named here.",
     "26 writes and 61 reads go to a path their caller passes, not to this repository.",
@@ -380,9 +380,9 @@
   "startReason": "This path follows udlab-gen (a command people run) from its entry, since ci runs only tests, scripts that import no code here and checks.",
   "summary": "understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts them into prose with a local writer model, checks every rendering against the plan, and seals the code-made answer keys with a private seed.",
   "summaryFrom": "person",
-  "testFiles": 32,
+  "testFiles": 33,
   "testedBy": {
-    "scripts": 1,
+    "scripts": 2,
     "src": 13
   },
   "testedCodeParts": 2,

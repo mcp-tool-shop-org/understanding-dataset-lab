@@ -205,35 +205,35 @@
           "path": "LICENSE"
         },
         {
-          "hash": "74bd01a94655656e61d4e6e909891c1b822a1c525352faf95dab491e7a3e361e",
+          "hash": "91bfb44845c952d62d0a9e7beb291890a150bbcad7614aeb664cbe2134f815d0",
           "path": "README.es.md"
         },
         {
-          "hash": "c157a5f4be662a3aa45edf853220d5701c14a94ba3576d06a4268921a803861b",
+          "hash": "d88bd66f22bdf5caacac0878f95c5d5931b405cd7ab8167de9fc7b59d1aadf6b",
           "path": "README.fr.md"
         },
         {
-          "hash": "9202bc1a4d78323d43291c51d5f6bc89dce2b098b74c47883786edcec059feae",
+          "hash": "bcb54861a778818e989de2e55875adf4b6e4e45f0048e6288360d464811cfeef",
           "path": "README.hi.md"
         },
         {
-          "hash": "454c98e63b4197df805042a5f515327d4cb576663326ebe77ca378eb1f23863d",
+          "hash": "d5603edc6fb49ad3febd265162e34d09d854de77db748c5df39891b9840c9b45",
           "path": "README.it.md"
         },
         {
-          "hash": "8fd6f9e2941c4461badd5ad0e262e85a1a26c9f058a594fa23cc5afa8d7e713b",
+          "hash": "d617cab99d2c023f02d6a7bed83cdbe2aba3b0e69b81e8e22ae93df6985ab71a",
           "path": "README.ja.md"
         },
         {
-          "hash": "d1d86acc974d3823960976cc9df1e3c2ec25692ff8fc7c94f691dfb33a156055",
+          "hash": "e1a07de6c97f520c7072d11a0ae418f93b3b712a47ff1236470e8728e775865d",
           "path": "README.md"
         },
         {
-          "hash": "4ebef0cba9826c6dce89b52469343617603d7017172059d8270c3c6558dbdf69",
+          "hash": "3c1a83c5931ba3a58fbf55d90e09866d11e6ffb0b0c602e39cf2f7c327b0c603",
           "path": "README.pt-BR.md"
         },
         {
-          "hash": "57700b884c707858a99e9c2cfe46b89d48e1ac68d81bc2be3b488b44aacc49d8",
+          "hash": "5e229a3a399ab0705db34ec425df601a30ba3607915ce3593c2a47ec0d1811f9",
           "path": "README.zh.md"
         },
         {
@@ -288,7 +288,7 @@
           "path": "scripts/colab/README.md"
         },
         {
-          "hash": "e3a37abd0163fefb2a0a308e7431b9b7fa1755df8bf95b1005ddd568949ffc60",
+          "hash": "356c117049f8d4613d47320017352ea96ad96a4b4288138956e8c38e74ea4c6b",
           "path": "scripts/colab/launch.sh"
         },
         {
@@ -876,7 +876,7 @@
               "line": 2201
             }
           ],
-          "hash": "413d1cdd2f6d1ffd9b9e997dcc10832b91d14b3aadcaea50bdd2d221ab7e7ad9",
+          "hash": "f612c76ed70fb5bf0bb33b57e6fcac7352530b165aa1f644851e0d83c40d53ea",
           "path": "scripts/colab/vm_udlab.py"
         }
       ],
@@ -901,7 +901,7 @@
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 1,
+      "testedBy": 2,
       "unresolvedSites": 0
     },
     {
@@ -1022,7 +1022,7 @@
           "path": "site/src/content.config.ts"
         },
         {
-          "hash": "701835aa4d6939c9fc057bdb511d85e987736a0ca6adc65402885d470091e27c",
+          "hash": "5a15275cd402f9d1097101c4c08dd38eb15cc3dbc6092c4d68ed32fda593af6c",
           "path": "site/src/content/docs/handbook/getting-started.md"
         },
         {
@@ -1151,7 +1151,7 @@
         },
         {
           "constantOnly": true,
-          "hash": "15fab1cb9079606101854818bbaf022470538215e1e2bcffacd003de2a417098",
+          "hash": "4bd0fae296eab790f05578a369d8995d04313d08970b230a1f10969c91be3360",
           "importNames": [
             {
               "form": "import",
@@ -10917,7 +10917,7 @@
           "path": "tests/fixtures/stage5/stage5_rewrite_fixtures.json"
         },
         {
-          "hash": "6c953d34fdfce895a796d92d5dfbb7fa0e599b324e8ee21f252fbea10a59ac92",
+          "hash": "696962afb18f87be1bb9cacc26d832da660666ed3be9be1ff090753230a804e1",
           "path": "tests/fixtures/stage5/stage5_run_record_mock.json"
         },
         {
@@ -11490,7 +11490,7 @@
             "test_run_stage5_dry_allows_max_num_ctx_at_ceiling",
             "test_run_stage5_dry_refuses_max_num_ctx_above_vram_ceiling"
           ],
-          "hash": "60ca42815bb3036bf60becffc512244d5806c14e4fb70c3108531efef96bb764",
+          "hash": "6253279b21f7e4f8f1e394ff29232deee7ac17f19e16aba4b002b27abbdda030",
           "importsFiles": [
             "src/udlab_generator/cli.py",
             "src/udlab_generator/render.py",
@@ -11499,6 +11499,22 @@
           "path": "tests/test_wave_g24_stage5_dry_cap.py",
           "pytestStyle": true,
           "testFramework": "pytest"
+        },
+        {
+          "exports": [
+            "test_launch_sh_preserves_usage_exit_code_and_json_scrub_parity",
+            "test_quickstart_docs_use_10_scenarios_for_probe_pass",
+            "test_vm_udlab_scrubs_json_quoted_secret_keys"
+          ],
+          "hash": "9b1c931a267de5f3f203b33565130138ef1a9c70eea11cd265b822b3a6dd7ee9",
+          "importsFiles": [
+            "scripts/colab/vm_udlab.py"
+          ],
+          "names": [
+            "site/src/site-config.ts"
+          ],
+          "path": "tests/test_wave_g34_colab_and_quickstart.py",
+          "pytestStyle": true
         }
       ],
       "globs": [
@@ -11702,7 +11718,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 15
+          "files": 16
         }
       ],
       "readers": [],
@@ -11772,7 +11788,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 15,
+          "files": 16,
           "job": "test",
           "runner": "pytest",
           "step": "Run pytest with coverage (full suite)"
@@ -12330,8 +12346,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "051bec29d6afbbbb3c93939f5563ab5103cb79ed",
-    "tracked": 97
+    "commit": "aacbef3e67332551c46acb027538d0b544f0c3cf",
+    "tracked": 98
   },
   "landings": [
     {
@@ -12875,6 +12891,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 32,
+  "testFiles": 33,
   "unassigned": []
 }

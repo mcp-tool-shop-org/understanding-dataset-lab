@@ -1,16 +1,16 @@
 # understanding-dataset-lab: how it works
 
-Mapped at 2027-01-02 from commit 051bec2 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit aacbef3 by Atlas 1.28.0.
 
 ## What this is
 
 understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts them into prose with a local writer model, checks every rendering against the plan, and seals the code-made answer keys with a private seed. (written by a person)
 
-8 parts, mostly Python (30 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.
+8 parts, mostly Python (31 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.
 
-## What changed since 2027-01-02 (347c2b2)
+## What changed since 2027-01-02 (051bec2)
 
-Nothing structural changed since 2027-01-02; 1 file added and 2 changed content.
+Nothing structural changed since 2027-01-02; 1 file added and 14 changed content.
 
 ## What comes in
 

@@ -21,7 +21,7 @@ export const config: SiteConfig = {
     previews: [
       {
         label: 'Generate',
-        code: 'uv run udlab-gen --count 3 --out-dir artifacts/demo\n\n# plans 3 scenes, writes them with the CPU mock,\n# and seals their keys. No GPU needed.',
+        code: 'uv run udlab-gen --count 10 --out-dir artifacts/demo\n\n# plans 10 scenes, writes them with the CPU mock,\n# and seals their keys. No GPU needed.',
       },
       {
         label: 'Probe',
@@ -82,7 +82,7 @@ export const config: SiteConfig = {
       cards: [
         {
           title: 'Clone and run',
-          code: 'git clone https://github.com/mcp-tool-shop-org/understanding-dataset-lab\ncd understanding-dataset-lab\nuv run udlab-gen --count 3 --out-dir artifacts/demo',
+          code: 'git clone https://github.com/mcp-tool-shop-org/understanding-dataset-lab\ncd understanding-dataset-lab\nuv run udlab-gen --count 10 --out-dir artifacts/demo',
         },
         {
           title: 'Options',
