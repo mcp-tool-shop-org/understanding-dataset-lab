@@ -8042,13 +8042,29 @@ class LlamaTokenizeCounter:
         m = re.fullmatch(r"sha256-([0-9a-f]{64})", self.gguf_path.name)
         return m.group(1) if m else None
 
-    def verify_pinned_digest(self, model_layer_digest: str) -> None:
-        """Refuse a blob whose name does not carry the pinned model-layer digest."""
+    def verify_content_digest(self, expected_sha256: str) -> str:
+        """Stream-hash the GGUF blob bytes and refuse if the content digest mismatches `expected_sha256`."""
+        hasher = hashlib.sha256()
+        with self.gguf_path.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                hasher.update(chunk)
+        actual_sha256 = hasher.hexdigest()
+        if actual_sha256 != expected_sha256:
+            raise TokenizerBlobPinRefusalError(
+                f"REFUSED (TOKENIZER_BLOB_PIN): GGUF blob {self.gguf_path.name!r} content SHA-256 "
+                f"{actual_sha256} does not match pinned model layer {expected_sha256}."
+            )
+        return actual_sha256
+
+    def verify_pinned_digest(self, model_layer_digest: str, *, verify_content: bool = False) -> None:
+        """Refuse a blob whose name (and optionally byte contents) does not carry the pinned model-layer digest."""
         if self.gguf_digest != model_layer_digest:
             raise TokenizerBlobPinRefusalError(
                 f"REFUSED (TOKENIZER_BLOB_PIN): GGUF blob {self.gguf_path.name!r} is not the pinned model layer "
                 f"sha256-{model_layer_digest}."
             )
+        if verify_content:
+            self.verify_content_digest(model_layer_digest)
 
     def count(self, text: str) -> int:
         env = dict(os.environ)

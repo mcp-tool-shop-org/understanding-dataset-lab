@@ -22,6 +22,7 @@ from udlab_generator.probe import (
     ShortcutProbeReport,
     run_shortcut_probe,
 )
+from udlab_generator.scanner import scan_export_directory
 from udlab_generator.render import (
     ATTEMPT_0_TEMPERATURE,
     DEFAULT_ACCEPTED_FORMS_LINE,
@@ -1801,6 +1802,12 @@ def main(
         help="Optional JSON list of scenario seeds for --stage5 (builds scenarios via world_from_scenario_seed, alias for --paired-seed-bank under --stage5).",
     )
     parser.add_argument(
+        "--scan-export",
+        type=Path,
+        default=None,
+        help="Scan a public export directory (part.json and items.jsonl) for secrets, PII, local paths, and contamination.",
+    )
+    parser.add_argument(
         "--dry",
         "--dry-run",
         dest="dry",
@@ -1850,6 +1857,8 @@ def main(
             incompatible_with_dry.append("--verify-written")
         if args.probe_only is not None:
             incompatible_with_dry.append("--probe-only")
+        if args.scan_export is not None:
+            incompatible_with_dry.append("--scan-export")
         if not args.stage5 and args.paired_seed_bank is not None:
             incompatible_with_dry.append("--paired-seed-bank")
         if incompatible_with_dry:
@@ -1886,6 +1895,8 @@ def main(
         parser.error(f"--verify-written directory does not exist: {args.verify_written}")
     if args.probe_only is not None and not args.probe_only.is_file():
         parser.error(f"--probe-only file does not exist: {args.probe_only}")
+    if args.scan_export is not None and not args.scan_export.is_dir():
+        parser.error(f"--scan-export directory does not exist: {args.scan_export}")
 
     try:
         if args.stage5:
@@ -2044,6 +2055,11 @@ def main(
             probe_passed = bool(result["probe_report"]["passed"])  # type: ignore[index]
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0 if probe_passed else 1
+
+        if args.scan_export is not None:
+            scan_report = scan_export_directory(args.scan_export)
+            print(json.dumps(scan_report.to_dict(), indent=2, sort_keys=True))
+            return 0 if scan_report.passed else 1
 
         try:
             prompt_token_counter = resolve_prompt_token_counter(args.llama_tokenize, args.writer_gguf)

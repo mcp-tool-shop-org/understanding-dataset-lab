@@ -29,6 +29,7 @@ from udlab_generator.keys import (
     verify_unknowable_u,
 )
 from udlab_generator.probe import _oof_multinomial_nb
+from udlab_generator.scanner import assert_clean_export_dataset
 from udlab_generator.render import (
     DEFAULT_CHECKER_PROFILE,
     RenderCheckError,
@@ -188,6 +189,9 @@ def check_not_in_key_order(
         raw_public_str = json.dumps(part_doc) + "\n" + "\n".join(json.dumps(r) for r in public_items)
         if private_seed_hex.lower() in raw_public_str.lower():
             raise SealingError("Private shuffle seed value leaked into public part files.")
+
+    # 1b. Scan public items and part metadata for secrets, PII, local paths, and contamination.
+    assert_clean_export_dataset(public_items, part_doc=part_doc)
 
     if len(public_items) != len(sealed_rows):
         raise SealingError(
@@ -905,10 +909,19 @@ def verify_sealed_part(public_dir: Path, sealed_dir: Path) -> None:
             )
         expected_skeys = validated_keys_by_scen[scen_id]
         expected_q_by_slot = {qk.slot_id: qk for qk in expected_skeys.questions}
-        for q_dict in s_row.get("questions", []):
+        raw_questions = s_row.get("questions")
+        if not isinstance(raw_questions, list):
+            raise SealingError(f"Sealed row '{scen_id}' has non-list 'questions'.")
+        seen_slots: set[str] = set()
+        for q_dict in raw_questions:
+            if not isinstance(q_dict, dict):
+                raise SealingError(f"Sealed question entry in '{scen_id}' must be a mapping.")
             slot_id = str(q_dict.get("slot_id", ""))
             if slot_id not in expected_q_by_slot:
                 raise SealingError(f"Unknown slot_id '{slot_id}' in {scen_id}.")
+            if slot_id in seen_slots:
+                raise SealingError(f"Duplicate slot_id '{slot_id}' in {scen_id}.")
+            seen_slots.add(slot_id)
             exp_q = expected_q_by_slot[slot_id]
             exp_key_ser = list(exp_q.key) if isinstance(exp_q.key, tuple) else exp_q.key
             if q_dict.get("key") != exp_key_ser:
@@ -917,6 +930,11 @@ def verify_sealed_part(public_dir: Path, sealed_dir: Path) -> None:
                     f"sealed_sha256={_value_sha256(q_dict.get('key'))} != "
                     f"expected_sha256={_value_sha256(exp_key_ser)}."
                 )
+        missing_slots = sorted(set(expected_q_by_slot.keys()) - seen_slots)
+        if missing_slots:
+            raise SealingError(
+                f"Missing sealed question slot(s) in {scen_id}: {missing_slots}."
+            )
 
 
 def derive_b2_from_rule_sentence_alone(w: World) -> str:
@@ -1244,8 +1262,20 @@ def verify_written_dataset_recounts_and_prose(
         duplicate_stake_statements += count_duplicate_stake_statements(prose, w_obj)
 
         recounted = recounts_by_sid[scen_id]
-        perc_row = row.get("perceptual_records", {})
+        perc_row = row.get("perceptual_records")
+        if not isinstance(perc_row, dict):
+            raise SealingError(f"Recount perceptual_records missing or invalid in {scen_id}.")
+        expected_parties = set(recounted["seen"].keys())
+        actual_parties = set(perc_row.keys())
+        if actual_parties != expected_parties:
+            raise SealingError(
+                f"Recount perceptual_records party set mismatch in {scen_id}: "
+                f"missing={sorted(expected_parties - actual_parties)}, "
+                f"extra={sorted(actual_parties - expected_parties)}."
+            )
         for party, p_rec in perc_row.items():
+            if not isinstance(p_rec, dict):
+                raise SealingError(f"Recount perceptual_records entry for {party} in {scen_id} must be a mapping.")
             if tuple(p_rec.get("seen_steps", ())) != recounted["seen"][party]:
                 raise SealingError(f"Recount seen_steps mismatch in {scen_id} for {party}.")
             if tuple(p_rec.get("heard_steps", ())) != recounted["heard"][party]:
@@ -1261,8 +1291,24 @@ def verify_written_dataset_recounts_and_prose(
         if known_row != recounted["known_facts"]:
             raise SealingError(f"Recount known_facts_by_agent mismatch in {scen_id}.")
 
-        for q in row.get("questions", ()):
+        raw_questions = row.get("questions")
+        if not isinstance(raw_questions, list):
+            raise SealingError(f"Recount questions missing or non-list in {scen_id}.")
+        required_qtypes = {"P", "K", "B1", "B2", "X", "D", "S", "U"}
+        seen_qtypes: set[str] = set()
+        seen_slot_ids: set[str] = set()
+        for q in raw_questions:
+            if not isinstance(q, dict) or "question_type" not in q or "key" not in q:
+                raise SealingError(f"Malformed question entry during recount in {scen_id}.")
+            slot_id = str(q.get("slot_id", ""))
+            if slot_id:
+                if slot_id in seen_slot_ids:
+                    raise SealingError(f"Duplicate slot_id '{slot_id}' during recount in {scen_id}.")
+                seen_slot_ids.add(slot_id)
             qtype = str(q["question_type"])
+            if qtype not in recounted:
+                raise SealingError(f"Unknown question_type '{qtype}' during recount in {scen_id}.")
+            seen_qtypes.add(qtype)
             raw_key = q["key"]
             norm_key = tuple(raw_key) if isinstance(raw_key, list) else raw_key
             if norm_key != recounted[qtype]:
@@ -1275,6 +1321,11 @@ def verify_written_dataset_recounts_and_prose(
                     f"Independent B2 rule-sentence derivation mismatch in {scen_id}: "
                     f"sealed_sha256={_value_sha256(str(raw_key))} != rule_derived_sha256={_value_sha256(b2_by_sid[scen_id])}."
                 )
+        missing_qtypes = sorted(required_qtypes - seen_qtypes)
+        if missing_qtypes:
+            raise SealingError(
+                f"Missing required question type(s) during recount in {scen_id}: {missing_qtypes}."
+            )
         recount_checked += 1
 
     return {
