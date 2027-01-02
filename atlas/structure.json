@@ -969,11 +969,11 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "a6670073b37ae01f1521ad0ae9f49e2bda0cf0fd89d48e0bcc73b01a50c48038",
+          "hash": "9cbf958c9f79bb4c5b618672742aab5fbe3f28923b9a9fde91a9030b477e90eb",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "6b6b23739e22054c30c9dfad75781b091f85d9396b87f42048800163c81ec41d",
+          "hash": "1548ea3a4c68e7d021022c20f345ccdb6081295dfc843826a43f539a31dea48b",
           "path": "site/package.json"
         },
         {
@@ -1209,7 +1209,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "589f08b7a4cec06d95145ccb3b9b93ff5e0414570ec893060d696ade0fb26ed2",
+          "hash": "b906140c47779ef8844151dc5d62d00fab7eb95486dacf60fcc8bc2f078853a6",
           "importOrder": [
             "src/udlab_generator/diversity.py",
             "src/udlab_generator/errors.py",
@@ -1217,6 +1217,7 @@
             "src/udlab_generator/probe.py",
             "src/udlab_generator/render.py",
             "src/udlab_generator/cli.py",
+            "src/udlab_generator/scanner.py",
             "src/udlab_generator/sealing.py",
             "src/udlab_generator/world.py"
           ],
@@ -1227,6 +1228,7 @@
             "src/udlab_generator/keys.py",
             "src/udlab_generator/probe.py",
             "src/udlab_generator/render.py",
+            "src/udlab_generator/scanner.py",
             "src/udlab_generator/sealing.py",
             "src/udlab_generator/world.py"
           ],
@@ -1251,285 +1253,286 @@
             {
               "in": "recheck_saved_responses",
               "kind": "raise",
-              "line": 220
+              "line": 221
             },
             {
               "in": "recheck_saved_responses",
               "kind": "raise",
-              "line": 227
+              "line": 228
             },
             {
               "in": "recheck_saved_responses",
               "kind": "raise",
-              "line": 229
+              "line": 230
             },
             {
               "in": "recheck_saved_responses",
               "kind": "raise",
-              "line": 234
+              "line": 235
             },
             {
               "in": "recheck_saved_responses",
               "kind": "raise",
-              "line": 291
+              "line": 292
             },
             {
               "in": "recheck_saved_responses",
               "kind": "except",
-              "line": 324
+              "line": 325
             },
             {
               "in": "run_probe_only",
               "kind": "except",
-              "line": 495
-            },
-            {
-              "in": "run_probe_only",
-              "kind": "raise",
               "line": 496
             },
             {
               "in": "run_probe_only",
               "kind": "raise",
-              "line": 498
-            },
-            {
-              "in": "run_probe_only",
-              "kind": "except",
-              "line": 501
+              "line": 497
             },
             {
               "in": "run_probe_only",
               "kind": "raise",
+              "line": 499
+            },
+            {
+              "in": "run_probe_only",
+              "kind": "except",
               "line": 502
             },
             {
-              "in": "verify_written_dataset",
-              "kind": "except",
-              "line": 549
+              "in": "run_probe_only",
+              "kind": "raise",
+              "line": 503
             },
             {
               "in": "verify_written_dataset",
               "kind": "except",
-              "line": 559
+              "line": 550
             },
             {
               "in": "verify_written_dataset",
               "kind": "except",
-              "line": 608
+              "line": 560
+            },
+            {
+              "in": "verify_written_dataset",
+              "kind": "except",
+              "line": 609
             },
             {
               "in": "format_verify_written_console_refusals",
               "kind": "except",
-              "line": 736
+              "line": 737
             },
             {
               "in": "format_verify_written_console_refusals",
               "kind": "except",
-              "line": 744
+              "line": 745
             },
             {
               "in": "resolve_prompt_token_counter",
               "kind": "raise",
-              "line": 811
+              "line": 812
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 838
+              "line": 839
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 840
+              "line": 841
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 842
+              "line": 843
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 845
+              "line": 846
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 849
+              "line": 850
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 853
+              "line": 854
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 857
+              "line": 858
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 861
+              "line": 862
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 865
+              "line": 866
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 869
+              "line": 870
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 871
+              "line": 872
             },
             {
               "in": "run_default_dry",
               "kind": "raise",
-              "line": 882
+              "line": 883
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1003
+              "line": 1004
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1005
+              "line": 1006
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1008
+              "line": 1009
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1012
+              "line": 1013
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1016
+              "line": 1017
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1020
+              "line": 1021
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1024
+              "line": 1025
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1028
+              "line": 1029
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1045
+              "line": 1046
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "raise",
-              "line": 1105
+              "line": 1106
             },
             {
               "in": "build_and_probe_dataset",
               "kind": "except",
-              "line": 1366
+              "line": 1367
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 1905
+              "line": 1916
             },
             {
               "in": "main",
               "kind": "raise",
-              "line": 1906
+              "line": 1917
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 1907
+              "line": 1918
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 1984
+              "line": 1995
             },
             {
               "in": "main",
               "kind": "raise",
-              "line": 1985
+              "line": 1996
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 1986
+              "line": 1997
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 2050
+              "line": 2066
             },
             {
               "in": "main",
               "kind": "raise",
-              "line": 2051
+              "line": 2067
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 2052
+              "line": 2068
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 2109
+              "line": 2125
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 2112
+              "line": 2128
             },
             {
               "in": "main",
-              "kind": "except",
-              "line": 2126
-            },
-            {
-              "in": "console_main",
               "kind": "except",
               "line": 2142
             },
             {
               "in": "console_main",
+              "kind": "except",
+              "line": 2158
+            },
+            {
+              "in": "console_main",
               "kind": "raise",
-              "line": 2143
+              "line": 2159
             },
             {
               "in": "console_main",
               "kind": "except",
-              "line": 2144
+              "line": 2160
             }
           ],
-          "hash": "b6e4608cf9c46a52dbbe6a6a27bcf52762a2f8bdc07599bd5ccecdd6a92a2d4f",
+          "hash": "431cc39b1d8891597ceefe4a1d00cfd643b3a145f0d7c8701a937d65a3ae7eb5",
           "importsFiles": [
             "src/udlab_generator/diversity.py",
             "src/udlab_generator/errors.py",
             "src/udlab_generator/probe.py",
             "src/udlab_generator/render.py",
+            "src/udlab_generator/scanner.py",
             "src/udlab_generator/sealing.py",
             "src/udlab_generator/stage5_pipeline.py",
             "src/udlab_generator/world.py"
@@ -1539,14 +1542,14 @@
             {
               "calls": [
                 {
-                  "line": 147,
+                  "line": 148,
                   "name": "ClassBalanceReport",
                   "target": {
                     "file": "src/udlab_generator/probe.py"
                   }
                 },
                 {
-                  "line": 143,
+                  "line": 144,
                   "name": "ShortcutProbeReport",
                   "target": {
                     "file": "src/udlab_generator/probe.py"
@@ -1561,7 +1564,7 @@
             {
               "calls": [
                 {
-                  "line": 207,
+                  "line": 208,
                   "name": "summarize_fault_vector_counts",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -1577,7 +1580,7 @@
               "calls": [
                 {
                   "branch": "checker_profile not in VALID_CHECKER_PROFILES",
-                  "line": 220,
+                  "line": 221,
                   "name": "VALID_CHECKER_PROFILES",
                   "passed": true,
                   "target": {
@@ -1585,77 +1588,77 @@
                   }
                 },
                 {
-                  "line": 237,
+                  "line": 238,
                   "name": "_deserialize_world",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
                   }
                 },
                 {
-                  "line": 280,
+                  "line": 281,
                   "name": "compute_sealed_response_digests",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 304,
+                  "line": 305,
                   "name": "check_rendered_prose",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 322,
+                  "line": 323,
                   "name": "count_duplicate_stake_statements",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 330,
+                  "line": 331,
                   "name": "_resolve_failing_sentence_in_raw_response",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 336,
+                  "line": 337,
                   "name": "collect_prose_faults",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 350,
+                  "line": 351,
                   "name": "count_duplicate_stake_statements",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 354,
+                  "line": 355,
                   "name": "locate_failing_sentence_in_response",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 361,
+                  "line": 362,
                   "name": "parse_generation_refusal_metadata",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 369,
+                  "line": 370,
                   "name": "resolve_sealed_failing_sentence",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 478,
+                  "line": 479,
                   "name": "summarize_fault_vector_counts",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -1670,12 +1673,12 @@
             {
               "calls": [
                 {
-                  "line": 489,
+                  "line": 490,
                   "name": "read_text",
                   "target": null
                 },
                 {
-                  "line": 496,
+                  "line": 497,
                   "name": "SealingError",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
@@ -1683,21 +1686,21 @@
                 },
                 {
                   "branch": "any(not isinstance(row, dict) for row in sealed_rows)",
-                  "line": 498,
+                  "line": 499,
                   "name": "SealingError",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
                   }
                 },
                 {
-                  "line": 500,
+                  "line": 501,
                   "name": "run_shortcut_probe",
                   "target": {
                     "file": "src/udlab_generator/probe.py"
                   }
                 },
                 {
-                  "line": 147,
+                  "line": 148,
                   "name": "ClassBalanceReport",
                   "target": {
                     "file": "src/udlab_generator/probe.py"
@@ -1705,7 +1708,7 @@
                   "via": "_empty_shortcut_probe_report"
                 },
                 {
-                  "line": 143,
+                  "line": 144,
                   "name": "ShortcutProbeReport",
                   "target": {
                     "file": "src/udlab_generator/probe.py"
@@ -1713,7 +1716,7 @@
                   "via": "_empty_shortcut_probe_report"
                 },
                 {
-                  "line": 502,
+                  "line": 503,
                   "name": "SealingError",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
@@ -1728,20 +1731,20 @@
             {
               "calls": [
                 {
-                  "line": 532,
+                  "line": 533,
                   "name": "verify_written_dataset_recounts_and_prose",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
                   }
                 },
                 {
-                  "line": 489,
+                  "line": 490,
                   "name": "read_text",
                   "target": null,
                   "via": "run_probe_only"
                 },
                 {
-                  "line": 496,
+                  "line": 497,
                   "name": "SealingError",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
@@ -1750,7 +1753,7 @@
                 },
                 {
                   "branch": "any(not isinstance(row, dict) for row in sealed_rows)",
-                  "line": 498,
+                  "line": 499,
                   "name": "SealingError",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
@@ -1758,7 +1761,7 @@
                   "via": "run_probe_only"
                 },
                 {
-                  "line": 500,
+                  "line": 501,
                   "name": "run_shortcut_probe",
                   "target": {
                     "file": "src/udlab_generator/probe.py"
@@ -1766,7 +1769,7 @@
                   "via": "run_probe_only"
                 },
                 {
-                  "line": 147,
+                  "line": 148,
                   "name": "ClassBalanceReport",
                   "target": {
                     "file": "src/udlab_generator/probe.py"
@@ -1774,7 +1777,7 @@
                   "via": "_empty_shortcut_probe_report"
                 },
                 {
-                  "line": 143,
+                  "line": 144,
                   "name": "ShortcutProbeReport",
                   "target": {
                     "file": "src/udlab_generator/probe.py"
@@ -1782,7 +1785,7 @@
                   "via": "_empty_shortcut_probe_report"
                 },
                 {
-                  "line": 502,
+                  "line": 503,
                   "name": "SealingError",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
@@ -1790,28 +1793,28 @@
                   "via": "run_probe_only"
                 },
                 {
-                  "line": 579,
+                  "line": 580,
                   "name": "compute_sealed_response_digests",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 656,
+                  "line": 657,
                   "name": "parse_generation_refusal_metadata",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 670,
+                  "line": 671,
                   "name": "resolve_sealed_failing_sentence",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 680,
+                  "line": 681,
                   "name": "format_non_sealed_refusal_reason",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -1826,14 +1829,14 @@
             {
               "calls": [
                 {
-                  "line": 751,
+                  "line": 752,
                   "name": "parse_generation_refusal_metadata",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 764,
+                  "line": 765,
                   "name": "resolve_sealed_failing_sentence",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -1848,7 +1851,7 @@
             {
               "calls": [
                 {
-                  "line": 791,
+                  "line": 792,
                   "name": "LlamaTokenizeCounter",
                   "passed": true,
                   "target": {
@@ -1857,7 +1860,7 @@
                 },
                 {
                   "branch": "isinstance(counter, LlamaTokenizeCounter)",
-                  "line": 792,
+                  "line": 793,
                   "name": "describe",
                   "target": null
                 }
@@ -1870,14 +1873,14 @@
             {
               "calls": [
                 {
-                  "line": 812,
+                  "line": 813,
                   "name": "LlamaTokenizeCounter",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 813,
+                  "line": 814,
                   "name": "verify_pinned_digest",
                   "receiver": "LlamaTokenizeCounter",
                   "target": {
@@ -1894,7 +1897,7 @@
               "calls": [
                 {
                   "branch": "resolved_retry_form not in VALID_RETRY_FORMS",
-                  "line": 846,
+                  "line": 847,
                   "name": "VALID_RETRY_FORMS",
                   "passed": true,
                   "target": {
@@ -1903,7 +1906,7 @@
                 },
                 {
                   "branch": "goal_mode not in VALID_GOAL_MODES",
-                  "line": 850,
+                  "line": 851,
                   "name": "VALID_GOAL_MODES",
                   "passed": true,
                   "target": {
@@ -1912,7 +1915,7 @@
                 },
                 {
                   "branch": "constraint_layout not in VALID_CONSTRAINT_LAYOUTS",
-                  "line": 854,
+                  "line": 855,
                   "name": "VALID_CONSTRAINT_LAYOUTS",
                   "passed": true,
                   "target": {
@@ -1921,7 +1924,7 @@
                 },
                 {
                   "branch": "accepted_forms_line not in VALID_ACCEPTED_FORMS_LINES",
-                  "line": 858,
+                  "line": 859,
                   "name": "VALID_ACCEPTED_FORMS_LINES",
                   "passed": true,
                   "target": {
@@ -1930,7 +1933,7 @@
                 },
                 {
                   "branch": "checker_profile not in VALID_CHECKER_PROFILES",
-                  "line": 862,
+                  "line": 863,
                   "name": "VALID_CHECKER_PROFILES",
                   "passed": true,
                   "target": {
@@ -1939,7 +1942,7 @@
                 },
                 {
                   "branch": "shape_plan not in VALID_SHAPE_PLANS",
-                  "line": 866,
+                  "line": 867,
                   "name": "VALID_SHAPE_PLANS",
                   "passed": true,
                   "target": {
@@ -1948,35 +1951,35 @@
                 },
                 {
                   "branch": "max_num_ctx > DEFAULT_WRITER_MAX_NUM_CTX",
-                  "line": 871,
+                  "line": 872,
                   "name": "MaxNumCtxRefusalError",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 893,
+                  "line": 894,
                   "name": "make_balanced_configs",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 894,
+                  "line": 895,
                   "name": "generate_world",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 895,
+                  "line": 896,
                   "name": "generate_shape_plan",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 898,
+                  "line": 899,
                   "name": "SHAPE_PLAN_BLOCK_SIZE",
                   "passed": true,
                   "target": {
@@ -1984,42 +1987,42 @@
                   }
                 },
                 {
-                  "line": 901,
+                  "line": 902,
                   "name": "load_writer_prompt_template",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 911,
+                  "line": 912,
                   "name": "format_writer_prompt",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 923,
+                  "line": 924,
                   "name": "count_prompt_tokens_exact",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 925,
+                  "line": 926,
                   "name": "estimate_prompt_tokens",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 927,
+                  "line": 928,
                   "name": "prompt_fits_num_ctx_cap",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 931,
+                  "line": 932,
                   "name": "NUM_CTX_MARGIN_TOKENS",
                   "passed": true,
                   "target": {
@@ -2027,7 +2030,7 @@
                   }
                 },
                 {
-                  "line": 791,
+                  "line": 792,
                   "name": "LlamaTokenizeCounter",
                   "passed": true,
                   "target": {
@@ -2037,7 +2040,7 @@
                 },
                 {
                   "branch": "isinstance(counter, LlamaTokenizeCounter)",
-                  "line": 792,
+                  "line": 793,
                   "name": "describe",
                   "target": null,
                   "via": "describe_prompt_token_counter"
@@ -2052,7 +2055,7 @@
               "calls": [
                 {
                   "branch": "resolved_retry_form not in VALID_RETRY_FORMS",
-                  "line": 1009,
+                  "line": 1010,
                   "name": "VALID_RETRY_FORMS",
                   "passed": true,
                   "target": {
@@ -2061,7 +2064,7 @@
                 },
                 {
                   "branch": "goal_mode not in VALID_GOAL_MODES",
-                  "line": 1013,
+                  "line": 1014,
                   "name": "VALID_GOAL_MODES",
                   "passed": true,
                   "target": {
@@ -2070,7 +2073,7 @@
                 },
                 {
                   "branch": "constraint_layout not in VALID_CONSTRAINT_LAYOUTS",
-                  "line": 1017,
+                  "line": 1018,
                   "name": "VALID_CONSTRAINT_LAYOUTS",
                   "passed": true,
                   "target": {
@@ -2079,7 +2082,7 @@
                 },
                 {
                   "branch": "accepted_forms_line not in VALID_ACCEPTED_FORMS_LINES",
-                  "line": 1021,
+                  "line": 1022,
                   "name": "VALID_ACCEPTED_FORMS_LINES",
                   "passed": true,
                   "target": {
@@ -2088,7 +2091,7 @@
                 },
                 {
                   "branch": "checker_profile not in VALID_CHECKER_PROFILES",
-                  "line": 1025,
+                  "line": 1026,
                   "name": "VALID_CHECKER_PROFILES",
                   "passed": true,
                   "target": {
@@ -2097,7 +2100,7 @@
                 },
                 {
                   "branch": "shape_plan not in VALID_SHAPE_PLANS",
-                  "line": 1029,
+                  "line": 1030,
                   "name": "VALID_SHAPE_PLANS",
                   "passed": true,
                   "target": {
@@ -2106,14 +2109,14 @@
                 },
                 {
                   "branch": "max_num_ctx > DEFAULT_WRITER_MAX_NUM_CTX",
-                  "line": 1045,
+                  "line": 1046,
                   "name": "MaxNumCtxRefusalError",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1056,
+                  "line": 1057,
                   "name": "DEFAULT_WRITER_MODEL_PIN",
                   "passed": true,
                   "target": {
@@ -2121,28 +2124,28 @@
                   }
                 },
                 {
-                  "line": 1062,
+                  "line": 1063,
                   "name": "make_balanced_configs",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 1063,
+                  "line": 1064,
                   "name": "generate_world",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 1064,
+                  "line": 1065,
                   "name": "generate_shape_plan",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1067,
+                  "line": 1068,
                   "name": "SHAPE_PLAN_BLOCK_SIZE",
                   "passed": true,
                   "target": {
@@ -2150,19 +2153,19 @@
                   }
                 },
                 {
-                  "line": 1071,
+                  "line": 1072,
                   "name": "mkdir",
                   "target": null
                 },
                 {
-                  "line": 1082,
+                  "line": 1083,
                   "name": "WriterCheckpointManager",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1101,
+                  "line": 1102,
                   "name": "load_and_verify",
                   "receiver": "WriterCheckpointManager",
                   "target": {
@@ -2170,7 +2173,7 @@
                   }
                 },
                 {
-                  "line": 1116,
+                  "line": 1117,
                   "name": "initialize_fresh",
                   "receiver": "WriterCheckpointManager",
                   "target": {
@@ -2178,14 +2181,14 @@
                   }
                 },
                 {
-                  "line": 1127,
+                  "line": 1128,
                   "name": "OllamaWriter",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1157,
+                  "line": 1158,
                   "name": "restore_call_records",
                   "receiver": "OllamaWriter",
                   "target": {
@@ -2193,7 +2196,7 @@
                   }
                 },
                 {
-                  "line": 1162,
+                  "line": 1163,
                   "name": "render_scenario_pair",
                   "receiver": "OllamaWriter",
                   "target": {
@@ -2201,7 +2204,7 @@
                   }
                 },
                 {
-                  "line": 1168,
+                  "line": 1169,
                   "name": "set_modelfile_parameters",
                   "receiver": "WriterCheckpointManager",
                   "target": {
@@ -2209,7 +2212,7 @@
                   }
                 },
                 {
-                  "line": 1172,
+                  "line": 1173,
                   "name": "append_scenario",
                   "receiver": "WriterCheckpointManager",
                   "target": {
@@ -2217,7 +2220,7 @@
                   }
                 },
                 {
-                  "line": 1179,
+                  "line": 1180,
                   "name": "close",
                   "receiver": "OllamaWriter",
                   "target": {
@@ -2225,14 +2228,14 @@
                   }
                 },
                 {
-                  "line": 1190,
+                  "line": 1191,
                   "name": "MockWriter",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1210,
+                  "line": 1211,
                   "name": "render_scenario_pair",
                   "receiver": "MockWriter",
                   "target": {
@@ -2249,7 +2252,7 @@
             {
               "calls": [
                 {
-                  "line": 1579,
+                  "line": 1580,
                   "name": "DEFAULT_VRAM_HALT_MIB",
                   "passed": true,
                   "target": {
@@ -2257,7 +2260,7 @@
                   }
                 },
                 {
-                  "line": 1591,
+                  "line": 1592,
                   "name": "DEFAULT_WRITER_MAX_NUM_CTX",
                   "passed": true,
                   "target": {
@@ -2265,7 +2268,7 @@
                   }
                 },
                 {
-                  "line": 1597,
+                  "line": 1598,
                   "name": "DEFAULT_WRITER_THINK",
                   "passed": true,
                   "target": {
@@ -2273,7 +2276,7 @@
                   }
                 },
                 {
-                  "line": 1609,
+                  "line": 1610,
                   "name": "DEFAULT_RETRY_FORM",
                   "passed": true,
                   "target": {
@@ -2281,7 +2284,7 @@
                   }
                 },
                 {
-                  "line": 1630,
+                  "line": 1631,
                   "name": "DEFAULT_GOAL_MODE",
                   "passed": true,
                   "target": {
@@ -2289,7 +2292,7 @@
                   }
                 },
                 {
-                  "line": 1635,
+                  "line": 1636,
                   "name": "VALID_CONSTRAINT_LAYOUTS",
                   "passed": true,
                   "target": {
@@ -2297,7 +2300,7 @@
                   }
                 },
                 {
-                  "line": 1636,
+                  "line": 1637,
                   "name": "DEFAULT_CONSTRAINT_LAYOUT",
                   "passed": true,
                   "target": {
@@ -2305,7 +2308,7 @@
                   }
                 },
                 {
-                  "line": 1644,
+                  "line": 1645,
                   "name": "VALID_ACCEPTED_FORMS_LINES",
                   "passed": true,
                   "target": {
@@ -2313,7 +2316,7 @@
                   }
                 },
                 {
-                  "line": 1645,
+                  "line": 1646,
                   "name": "DEFAULT_ACCEPTED_FORMS_LINE",
                   "passed": true,
                   "target": {
@@ -2321,7 +2324,7 @@
                   }
                 },
                 {
-                  "line": 1653,
+                  "line": 1654,
                   "name": "VALID_CHECKER_PROFILES",
                   "passed": true,
                   "target": {
@@ -2329,7 +2332,7 @@
                   }
                 },
                 {
-                  "line": 1654,
+                  "line": 1655,
                   "name": "DEFAULT_CHECKER_PROFILE",
                   "passed": true,
                   "target": {
@@ -2337,7 +2340,7 @@
                   }
                 },
                 {
-                  "line": 1663,
+                  "line": 1664,
                   "name": "DEFAULT_SHAPE_PLAN",
                   "passed": true,
                   "target": {
@@ -2346,7 +2349,7 @@
                 },
                 {
                   "branch": "args.stage5",
-                  "line": 812,
+                  "line": 813,
                   "name": "LlamaTokenizeCounter",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2355,7 +2358,7 @@
                 },
                 {
                   "branch": "args.stage5",
-                  "line": 813,
+                  "line": 814,
                   "name": "verify_pinned_digest",
                   "receiver": "LlamaTokenizeCounter",
                   "target": {
@@ -2365,7 +2368,7 @@
                 },
                 {
                   "branch": "args.dry",
-                  "line": 1910,
+                  "line": 1921,
                   "name": "run_stage5_dry",
                   "target": {
                     "file": "src/udlab_generator/stage5_pipeline.py"
@@ -2373,7 +2376,7 @@
                 },
                 {
                   "branch": "args.stage5",
-                  "line": 1931,
+                  "line": 1942,
                   "name": "run_stage5_pipeline",
                   "target": {
                     "file": "src/udlab_generator/stage5_pipeline.py"
@@ -2381,7 +2384,7 @@
                 },
                 {
                   "branch": "args.diagnose_paired is not None",
-                  "line": 1964,
+                  "line": 1975,
                   "name": "diagnose_paired_run",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2389,7 +2392,7 @@
                 },
                 {
                   "branch": "args.paired_compare is not None",
-                  "line": 1973,
+                  "line": 1984,
                   "name": "compare_paired_runs",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2397,7 +2400,7 @@
                 },
                 {
                   "branch": "args.paired_seed_bank is not None",
-                  "line": 1990,
+                  "line": 2001,
                   "name": "run_paired_seed_bank",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2405,7 +2408,7 @@
                 },
                 {
                   "branch": "args.recheck is not None",
-                  "line": 220,
+                  "line": 221,
                   "name": "VALID_CHECKER_PROFILES",
                   "passed": true,
                   "target": {
@@ -2415,7 +2418,7 @@
                 },
                 {
                   "branch": "args.recheck is not None",
-                  "line": 237,
+                  "line": 238,
                   "name": "_deserialize_world",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
@@ -2424,7 +2427,7 @@
                 },
                 {
                   "branch": "args.recheck is not None",
-                  "line": 280,
+                  "line": 281,
                   "name": "compute_sealed_response_digests",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2433,7 +2436,7 @@
                 },
                 {
                   "branch": "args.recheck is not None",
-                  "line": 304,
+                  "line": 305,
                   "name": "check_rendered_prose",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2442,7 +2445,7 @@
                 },
                 {
                   "branch": "args.recheck is not None",
-                  "line": 322,
+                  "line": 323,
                   "name": "count_duplicate_stake_statements",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2459,7 +2462,7 @@
             {
               "calls": [
                 {
-                  "line": 1579,
+                  "line": 1580,
                   "name": "DEFAULT_VRAM_HALT_MIB",
                   "passed": true,
                   "target": {
@@ -2468,7 +2471,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1591,
+                  "line": 1592,
                   "name": "DEFAULT_WRITER_MAX_NUM_CTX",
                   "passed": true,
                   "target": {
@@ -2477,7 +2480,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1597,
+                  "line": 1598,
                   "name": "DEFAULT_WRITER_THINK",
                   "passed": true,
                   "target": {
@@ -2486,7 +2489,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1609,
+                  "line": 1610,
                   "name": "DEFAULT_RETRY_FORM",
                   "passed": true,
                   "target": {
@@ -2495,7 +2498,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1630,
+                  "line": 1631,
                   "name": "DEFAULT_GOAL_MODE",
                   "passed": true,
                   "target": {
@@ -2504,7 +2507,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1635,
+                  "line": 1636,
                   "name": "VALID_CONSTRAINT_LAYOUTS",
                   "passed": true,
                   "target": {
@@ -2513,7 +2516,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1636,
+                  "line": 1637,
                   "name": "DEFAULT_CONSTRAINT_LAYOUT",
                   "passed": true,
                   "target": {
@@ -2522,7 +2525,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1644,
+                  "line": 1645,
                   "name": "VALID_ACCEPTED_FORMS_LINES",
                   "passed": true,
                   "target": {
@@ -2531,7 +2534,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1645,
+                  "line": 1646,
                   "name": "DEFAULT_ACCEPTED_FORMS_LINE",
                   "passed": true,
                   "target": {
@@ -2540,7 +2543,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1653,
+                  "line": 1654,
                   "name": "VALID_CHECKER_PROFILES",
                   "passed": true,
                   "target": {
@@ -2549,7 +2552,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1654,
+                  "line": 1655,
                   "name": "DEFAULT_CHECKER_PROFILE",
                   "passed": true,
                   "target": {
@@ -2558,7 +2561,7 @@
                   "via": "main"
                 },
                 {
-                  "line": 1663,
+                  "line": 1664,
                   "name": "DEFAULT_SHAPE_PLAN",
                   "passed": true,
                   "target": {
@@ -2568,7 +2571,7 @@
                 },
                 {
                   "branch": "args.stage5",
-                  "line": 812,
+                  "line": 813,
                   "name": "LlamaTokenizeCounter",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2577,7 +2580,7 @@
                 },
                 {
                   "branch": "args.stage5",
-                  "line": 813,
+                  "line": 814,
                   "name": "verify_pinned_digest",
                   "receiver": "LlamaTokenizeCounter",
                   "target": {
@@ -2681,7 +2684,7 @@
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 1910,
+                  "line": 1921,
                   "name": "run_stage5_dry",
                   "target": {
                     "file": "src/udlab_generator/stage5_pipeline.py"
@@ -2788,7 +2791,7 @@
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 1931,
+                  "line": 1942,
                   "name": "run_stage5_pipeline",
                   "target": {
                     "file": "src/udlab_generator/stage5_pipeline.py"
@@ -2799,17 +2802,17 @@
                   "branch": "args.diagnose_paired is not None",
                   "inner": [
                     {
-                      "line": 12114,
+                      "line": 12130,
                       "name": "is_dir",
                       "target": null
                     },
                     {
-                      "line": 12126,
+                      "line": 12142,
                       "name": "read_text",
                       "target": null
                     },
                     {
-                      "line": 11070,
+                      "line": 11086,
                       "name": "make_balanced_configs",
                       "target": {
                         "file": "src/udlab_generator/world.py"
@@ -2817,7 +2820,7 @@
                       "via": "world_from_scenario_seed"
                     },
                     {
-                      "line": 11076,
+                      "line": 11092,
                       "name": "generate_world",
                       "target": {
                         "file": "src/udlab_generator/world.py"
@@ -2893,7 +2896,7 @@
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 1964,
+                  "line": 1975,
                   "name": "diagnose_paired_run",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2904,18 +2907,18 @@
                   "branch": "args.paired_compare is not None",
                   "inner": [
                     {
-                      "line": 12547,
+                      "line": 12563,
                       "name": "read_text",
                       "target": null
                     },
                     {
-                      "line": 9244,
+                      "line": 9260,
                       "name": "with_name",
                       "target": null,
                       "via": "_atomic_write_bytes"
                     }
                   ],
-                  "line": 1973,
+                  "line": 1984,
                   "name": "compare_paired_runs",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -2926,13 +2929,13 @@
                   "branch": "args.paired_seed_bank is not None",
                   "inner": [
                     {
-                      "line": 12213,
+                      "line": 12229,
                       "name": "read_text",
                       "target": null,
                       "via": "_load_seed_bank_seeds"
                     },
                     {
-                      "line": 11070,
+                      "line": 11086,
                       "name": "make_balanced_configs",
                       "target": {
                         "file": "src/udlab_generator/world.py"
@@ -2940,7 +2943,7 @@
                       "via": "world_from_scenario_seed"
                     },
                     {
-                      "line": 11076,
+                      "line": 11092,
                       "name": "generate_world",
                       "target": {
                         "file": "src/udlab_generator/world.py"
@@ -3027,7 +3030,7 @@
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 1990,
+                  "line": 2001,
                   "name": "run_paired_seed_bank",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -3036,7 +3039,7 @@
                 },
                 {
                   "branch": "args.recheck is not None",
-                  "line": 220,
+                  "line": 221,
                   "name": "VALID_CHECKER_PROFILES",
                   "passed": true,
                   "target": {
@@ -3048,63 +3051,63 @@
                   "branch": "args.recheck is not None",
                   "inner": [
                     {
-                      "line": 300,
+                      "line": 304,
                       "name": "Event",
                       "target": {
                         "file": "src/udlab_generator/world.py"
                       }
                     },
                     {
-                      "line": 302,
+                      "line": 306,
                       "name": "UnknowableSpec",
                       "target": {
                         "file": "src/udlab_generator/world.py"
                       }
                     },
                     {
-                      "line": 315,
+                      "line": 319,
                       "name": "SettledTwinSpec",
                       "target": {
                         "file": "src/udlab_generator/world.py"
                       }
                     },
                     {
-                      "line": 317,
+                      "line": 321,
                       "name": "ScenarioConfig",
                       "target": {
                         "file": "src/udlab_generator/world.py"
                       }
                     },
                     {
-                      "line": 343,
+                      "line": 347,
                       "name": "StakeEdge",
                       "target": {
                         "file": "src/udlab_generator/world.py"
                       }
                     },
                     {
-                      "line": 345,
+                      "line": 349,
                       "name": "AgentGoal",
                       "target": {
                         "file": "src/udlab_generator/world.py"
                       }
                     },
                     {
-                      "line": 352,
+                      "line": 356,
                       "name": "FactSpec",
                       "target": {
                         "file": "src/udlab_generator/world.py"
                       }
                     },
                     {
-                      "line": 322,
+                      "line": 326,
                       "name": "World",
                       "target": {
                         "file": "src/udlab_generator/world.py"
                       }
                     }
                   ],
-                  "line": 237,
+                  "line": 238,
                   "name": "_deserialize_world",
                   "target": {
                     "file": "src/udlab_generator/sealing.py"
@@ -3113,7 +3116,7 @@
                 },
                 {
                   "branch": "args.recheck is not None",
-                  "line": 280,
+                  "line": 281,
                   "name": "compute_sealed_response_digests",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -3206,7 +3209,7 @@
                       "via": "_sentence_rejection_rule_id"
                     }
                   ],
-                  "line": 304,
+                  "line": 305,
                   "name": "check_rendered_prose",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -3215,7 +3218,7 @@
                 },
                 {
                   "branch": "args.recheck is not None",
-                  "line": 322,
+                  "line": 323,
                   "name": "count_duplicate_stake_statements",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -4183,44 +4186,29 @@
               "line": 8037
             },
             {
+              "in": "verify_content_digest",
+              "kind": "raise",
+              "line": 8053
+            },
+            {
               "in": "verify_pinned_digest",
               "kind": "raise",
-              "line": 8048
+              "line": 8062
             },
             {
               "in": "count",
               "kind": "raise",
-              "line": 8075
+              "line": 8091
             },
             {
               "in": "http_error_302",
               "kind": "except",
-              "line": 8127
+              "line": 8143
             },
             {
               "in": "http_error_302",
               "kind": "raise",
-              "line": 8129
-            },
-            {
-              "in": "require_loopback_ollama_url",
-              "kind": "raise",
-              "line": 8159
-            },
-            {
-              "in": "require_loopback_ollama_url",
-              "kind": "raise",
-              "line": 8163
-            },
-            {
-              "in": "require_loopback_ollama_url",
-              "kind": "raise",
-              "line": 8168
-            },
-            {
-              "in": "require_loopback_ollama_url",
-              "kind": "except",
-              "line": 8174
+              "line": 8145
             },
             {
               "in": "require_loopback_ollama_url",
@@ -4230,22 +4218,32 @@
             {
               "in": "require_loopback_ollama_url",
               "kind": "raise",
+              "line": 8179
+            },
+            {
+              "in": "require_loopback_ollama_url",
+              "kind": "raise",
+              "line": 8184
+            },
+            {
+              "in": "require_loopback_ollama_url",
+              "kind": "except",
               "line": 8190
             },
             {
               "in": "require_loopback_ollama_url",
               "kind": "raise",
-              "line": 8204
+              "line": 8191
             },
             {
-              "in": "default_ollama_http_transport",
+              "in": "require_loopback_ollama_url",
               "kind": "raise",
-              "line": 8218
+              "line": 8206
             },
             {
-              "in": "default_ollama_http_transport",
-              "kind": "except",
-              "line": 8233
+              "in": "require_loopback_ollama_url",
+              "kind": "raise",
+              "line": 8220
             },
             {
               "in": "default_ollama_http_transport",
@@ -4255,322 +4253,312 @@
             {
               "in": "default_ollama_http_transport",
               "kind": "except",
-              "line": 8235
+              "line": 8249
             },
             {
               "in": "default_ollama_http_transport",
               "kind": "raise",
-              "line": 8236
+              "line": 8250
             },
             {
               "in": "default_ollama_http_transport",
               "kind": "except",
-              "line": 8240
+              "line": 8251
             },
             {
               "in": "default_ollama_http_transport",
               "kind": "raise",
-              "line": 8241
+              "line": 8252
+            },
+            {
+              "in": "default_ollama_http_transport",
+              "kind": "except",
+              "line": 8256
             },
             {
               "in": "default_ollama_http_transport",
               "kind": "raise",
-              "line": 8244
+              "line": 8257
+            },
+            {
+              "in": "default_ollama_http_transport",
+              "kind": "raise",
+              "line": 8260
             },
             {
               "in": "verify_local_ollama_model_digest",
               "kind": "raise",
-              "line": 8274
+              "line": 8290
             },
             {
               "in": "verify_local_ollama_model_digest",
               "kind": "raise",
-              "line": 8281
+              "line": 8297
             },
             {
               "in": "query_gpu_vram_peak_mib",
               "kind": "except",
-              "line": 8310
+              "line": 8326
             },
             {
               "in": "kill_pid_tree",
               "kind": "except",
-              "line": 8328
+              "line": 8344
             },
             {
               "in": "kill_pid_tree",
               "kind": "except",
-              "line": 8343
+              "line": 8359
             },
             {
               "in": "kill_pid_tree",
               "kind": "except",
-              "line": 8348
+              "line": 8364
             },
             {
               "in": "kill_pid_tree",
               "kind": "except",
-              "line": 8353
+              "line": 8369
             },
             {
               "in": "kill_pid_tree",
               "kind": "except",
-              "line": 8365
+              "line": 8381
             },
             {
               "in": "kill_pid_tree",
               "kind": "except",
-              "line": 8378
+              "line": 8394
             },
             {
               "in": "kill_pid_tree",
               "kind": "except",
-              "line": 8385
+              "line": 8401
             },
             {
               "in": "stop",
               "kind": "except",
-              "line": 8421
+              "line": 8437
             },
             {
               "in": "stop",
               "kind": "except",
-              "line": 8427
+              "line": 8443
             },
             {
               "in": "stop",
               "kind": "except",
-              "line": 8432
+              "line": 8448
             },
             {
               "in": "wait_for_ollama_version",
               "kind": "raise",
-              "line": 8467
+              "line": 8483
             },
             {
               "in": "wait_for_ollama_version",
               "kind": "except",
-              "line": 8475
+              "line": 8491
             },
             {
               "in": "wait_for_ollama_version",
               "kind": "raise",
-              "line": 8480
+              "line": 8496
             },
             {
               "in": "start_owned_ollama_server",
               "kind": "except",
-              "line": 8531
+              "line": 8547
             },
             {
               "in": "start_owned_ollama_server",
               "kind": "raise",
-              "line": 8533
+              "line": 8549
             },
             {
               "in": "start_owned_ollama_server",
               "kind": "except",
-              "line": 8553
+              "line": 8569
             },
             {
               "in": "start_owned_ollama_server",
               "kind": "raise",
-              "line": 8555
+              "line": 8571
             },
             {
               "in": "parse_ollama_modelfile_parameters",
               "kind": "except",
-              "line": 8589
+              "line": 8605
             },
             {
               "in": "query_ollama_model_parameters",
               "kind": "except",
-              "line": 8613
+              "line": 8629
             },
             {
               "in": "__post_init__",
               "kind": "raise",
-              "line": 8994
+              "line": 9010
             },
             {
               "in": "__post_init__",
               "kind": "raise",
-              "line": 8998
+              "line": 9014
             },
             {
               "in": "__post_init__",
               "kind": "raise",
-              "line": 9003
+              "line": 9019
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 9164
+              "line": 9180
             },
             {
               "in": "_trigger_halt",
               "kind": "raise",
-              "line": 9193
+              "line": 9209
             },
             {
               "in": "_guarded",
               "kind": "raise",
-              "line": 9227
+              "line": 9243
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 9288
+              "line": 9304
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 9290
+              "line": 9306
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 9294
+              "line": 9310
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 9298
+              "line": 9314
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 9302
+              "line": 9318
             },
             {
               "in": "append_scenario",
               "kind": "except",
-              "line": 9423
+              "line": 9439
             },
             {
               "in": "append_scenario",
               "kind": "raise",
-              "line": 9424
+              "line": 9440
             },
             {
               "in": "append_scenario",
               "kind": "except",
-              "line": 9432
+              "line": 9448
             },
             {
               "in": "append_scenario",
               "kind": "raise",
-              "line": 9433
+              "line": 9449
             },
             {
               "in": "append_scenario",
               "kind": "raise",
-              "line": 9515
+              "line": 9531
             },
             {
               "in": "load_and_verify",
               "kind": "raise",
-              "line": 9600
-            },
-            {
-              "in": "load_and_verify",
-              "kind": "except",
-              "line": 9606
-            },
-            {
-              "in": "load_and_verify",
-              "kind": "raise",
-              "line": 9607
-            },
-            {
-              "in": "load_and_verify",
-              "kind": "raise",
-              "line": 9637
-            },
-            {
-              "in": "load_and_verify",
-              "kind": "raise",
-              "line": 9643
-            },
-            {
-              "in": "load_and_verify",
-              "kind": "raise",
-              "line": 9656
-            },
-            {
-              "in": "load_and_verify",
-              "kind": "raise",
-              "line": 9669
-            },
-            {
-              "in": "load_and_verify",
-              "kind": "raise",
-              "line": 9676
-            },
-            {
-              "in": "load_and_verify",
-              "kind": "raise",
-              "line": 9686
-            },
-            {
-              "in": "load_and_verify",
-              "kind": "raise",
-              "line": 9691
+              "line": 9616
             },
             {
               "in": "load_and_verify",
               "kind": "except",
-              "line": 9742
+              "line": 9622
             },
             {
               "in": "load_and_verify",
               "kind": "raise",
-              "line": 9743
+              "line": 9623
+            },
+            {
+              "in": "load_and_verify",
+              "kind": "raise",
+              "line": 9653
+            },
+            {
+              "in": "load_and_verify",
+              "kind": "raise",
+              "line": 9659
+            },
+            {
+              "in": "load_and_verify",
+              "kind": "raise",
+              "line": 9672
+            },
+            {
+              "in": "load_and_verify",
+              "kind": "raise",
+              "line": 9685
+            },
+            {
+              "in": "load_and_verify",
+              "kind": "raise",
+              "line": 9692
+            },
+            {
+              "in": "load_and_verify",
+              "kind": "raise",
+              "line": 9702
+            },
+            {
+              "in": "load_and_verify",
+              "kind": "raise",
+              "line": 9707
             },
             {
               "in": "load_and_verify",
               "kind": "except",
-              "line": 9751
+              "line": 9758
             },
             {
               "in": "load_and_verify",
               "kind": "raise",
-              "line": 9752
+              "line": 9759
+            },
+            {
+              "in": "load_and_verify",
+              "kind": "except",
+              "line": 9767
             },
             {
               "in": "load_and_verify",
               "kind": "raise",
-              "line": 9948
+              "line": 9768
+            },
+            {
+              "in": "load_and_verify",
+              "kind": "raise",
+              "line": 9964
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 10004
+              "line": 10020
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 10008
-            },
-            {
-              "in": "__init__",
-              "kind": "raise",
-              "line": 10011
-            },
-            {
-              "in": "__init__",
-              "kind": "raise",
-              "line": 10015
-            },
-            {
-              "in": "__init__",
-              "kind": "raise",
-              "line": 10019
-            },
-            {
-              "in": "__init__",
-              "kind": "raise",
-              "line": 10023
+              "line": 10024
             },
             {
               "in": "__init__",
@@ -4585,290 +4573,310 @@
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 10059
+              "line": 10035
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 10061
+              "line": 10039
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 10063
+              "line": 10043
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 10086
+              "line": 10047
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 10095
+              "line": 10075
+            },
+            {
+              "in": "__init__",
+              "kind": "raise",
+              "line": 10077
+            },
+            {
+              "in": "__init__",
+              "kind": "raise",
+              "line": 10079
+            },
+            {
+              "in": "__init__",
+              "kind": "raise",
+              "line": 10102
+            },
+            {
+              "in": "__init__",
+              "kind": "raise",
+              "line": 10111
             },
             {
               "in": "__init__",
               "kind": "except",
-              "line": 10147
+              "line": 10163
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 10150
+              "line": 10166
             },
             {
               "in": "_chat_render",
               "kind": "raise",
-              "line": 10453
+              "line": 10469
             },
             {
               "in": "_chat_render",
               "kind": "raise",
-              "line": 10490
+              "line": 10506
             },
             {
               "in": "_chat_render",
               "kind": "raise",
-              "line": 10509
+              "line": 10525
             },
             {
               "in": "_chat_render",
               "kind": "raise",
-              "line": 10740
+              "line": 10756
             },
             {
               "in": "_chat_render",
               "kind": "except",
-              "line": 10750
+              "line": 10766
             },
             {
               "in": "_chat_render",
               "kind": "raise",
-              "line": 10857
+              "line": 10873
             },
             {
               "in": "_chat_render",
               "kind": "raise",
-              "line": 10918
+              "line": 10934
             },
             {
               "in": "render_scenario_pair",
               "kind": "raise",
-              "line": 10989
+              "line": 11005
             },
             {
               "in": "close",
               "kind": "except",
-              "line": 11057
+              "line": 11073
             },
             {
               "in": "world_from_scenario_seed",
               "kind": "raise",
-              "line": 11069
+              "line": 11085
             },
             {
               "in": "_resolve_git_commit_sha",
               "kind": "except",
-              "line": 11094
+              "line": 11110
             },
             {
               "in": "__post_init__",
               "kind": "raise",
-              "line": 11131
+              "line": 11147
             },
             {
               "in": "__post_init__",
               "kind": "raise",
-              "line": 11135
+              "line": 11151
             },
             {
               "in": "diagnose_rendered_prose",
               "kind": "raise",
-              "line": 11460
+              "line": 11476
             },
             {
               "in": "diagnose_paired_run",
               "kind": "raise",
-              "line": 12110
+              "line": 12126
             },
             {
               "in": "diagnose_paired_run",
               "kind": "raise",
-              "line": 12122
+              "line": 12138
             },
             {
               "in": "diagnose_paired_run",
               "kind": "raise",
-              "line": 12137
+              "line": 12153
             },
             {
               "in": "diagnose_paired_run",
               "kind": "raise",
-              "line": 12157
+              "line": 12173
             },
             {
               "in": "diagnose_paired_run",
               "kind": "raise",
-              "line": 12171
+              "line": 12187
             },
             {
               "in": "mcnemar_exact_p_value",
               "kind": "raise",
-              "line": 12200
+              "line": 12216
             },
             {
               "in": "_load_seed_bank_seeds",
               "kind": "except",
-              "line": 12214
+              "line": 12230
             },
             {
               "in": "_load_seed_bank_seeds",
               "kind": "raise",
-              "line": 12215
+              "line": 12231
             },
             {
               "in": "_load_seed_bank_seeds",
               "kind": "raise",
-              "line": 12219
+              "line": 12235
             },
             {
               "in": "_load_seed_bank_seeds",
               "kind": "raise",
-              "line": 12229
+              "line": 12245
             },
             {
               "in": "run_paired_seed_bank",
               "kind": "raise",
-              "line": 12267
+              "line": 12283
             },
             {
               "in": "run_paired_seed_bank",
               "kind": "raise",
-              "line": 12269
+              "line": 12285
             },
             {
               "in": "run_paired_seed_bank",
               "kind": "raise",
-              "line": 12273
+              "line": 12289
             },
             {
               "in": "run_paired_seed_bank",
               "kind": "raise",
-              "line": 12277
+              "line": 12293
             },
             {
               "in": "run_paired_seed_bank",
               "kind": "raise",
-              "line": 12281
+              "line": 12297
             },
             {
               "in": "run_paired_seed_bank",
               "kind": "except",
-              "line": 12400
+              "line": 12416
             },
             {
               "in": "run_paired_seed_bank",
               "kind": "except",
-              "line": 12456
+              "line": 12472
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12558
+              "line": 12574
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12563
+              "line": 12579
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12569
+              "line": 12585
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12575
+              "line": 12591
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12581
+              "line": 12597
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12589
+              "line": 12605
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12622
+              "line": 12638
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12630
+              "line": 12646
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12639
+              "line": 12655
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12645
+              "line": 12661
             },
             {
               "in": "compare_paired_runs",
               "kind": "raise",
-              "line": 12670
+              "line": 12686
             },
             {
               "in": "rescore_prose_records",
               "kind": "raise",
-              "line": 12842
+              "line": 12858
             },
             {
               "in": "rescore_prose_records",
               "kind": "raise",
-              "line": 12844
+              "line": 12860
             },
             {
               "in": "rescore_prose_records",
               "kind": "raise",
-              "line": 12847
+              "line": 12863
             },
             {
               "in": "rescore_prose_records",
               "kind": "raise",
-              "line": 12851
+              "line": 12867
             },
             {
               "in": "rescore_prose_records",
               "kind": "raise",
-              "line": 12869
+              "line": 12885
             },
             {
               "in": "rescore_prose_records",
               "kind": "raise",
-              "line": 12882
+              "line": 12898
             },
             {
               "in": "rescore_prose_records",
               "kind": "raise",
-              "line": 12892
+              "line": 12908
             },
             {
               "in": "rescore_prose_records",
               "kind": "raise",
-              "line": 12906
+              "line": 12922
             }
           ],
-          "hash": "b76c83f401c9ff2f27dddaea8e02768866d0078e70c0d4f31b9d612e06b6a943",
+          "hash": "66302374749bd7dd65d4fce428ab020f07a8722fe1d5dc57dd706f2be87f485c",
           "importsFiles": [
             "src/udlab_generator/errors.py",
             "src/udlab_generator/keys.py",
@@ -7180,29 +7188,6 @@
               "calls": [
                 {
                   "branch": "not isinstance(url, str)",
-                  "line": 8159,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  }
-                },
-                {
-                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
-                  "line": 8163,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  }
-                },
-                {
-                  "branch": "not raw or any(ch.isspace() for ch in raw)",
-                  "line": 8168,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  }
-                },
-                {
                   "line": 8175,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
@@ -7210,8 +7195,31 @@
                   }
                 },
                 {
+                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
+                  "line": 8179,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  }
+                },
+                {
+                  "branch": "not raw or any(ch.isspace() for ch in raw)",
+                  "line": 8184,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  }
+                },
+                {
+                  "line": 8191,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  }
+                },
+                {
                   "branch": "parsed.scheme != \"http\" or parsed.hostname != LOOPBACK_HOST…",
-                  "line": 8190,
+                  "line": 8206,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7219,7 +7227,7 @@
                 },
                 {
                   "branch": "\"\\\\\" in raw_path or \"\\\\\" in decoded_path or \"%2e\" in raw_lo…",
-                  "line": 8204,
+                  "line": 8220,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7235,32 +7243,6 @@
               "calls": [
                 {
                   "branch": "not isinstance(url, str)",
-                  "line": 8159,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
-                  "line": 8163,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "not raw or any(ch.isspace() for ch in raw)",
-                  "line": 8168,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
                   "line": 8175,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
@@ -7269,8 +7251,34 @@
                   "via": "require_loopback_ollama_url"
                 },
                 {
+                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
+                  "line": 8179,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "branch": "not raw or any(ch.isspace() for ch in raw)",
+                  "line": 8184,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "line": 8191,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
                   "branch": "parsed.scheme != \"http\" or parsed.hostname != LOOPBACK_HOST…",
-                  "line": 8190,
+                  "line": 8206,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7279,7 +7287,7 @@
                 },
                 {
                   "branch": "\"\\\\\" in raw_path or \"\\\\\" in decoded_path or \"%2e\" in raw_lo…",
-                  "line": 8204,
+                  "line": 8220,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7288,7 +7296,7 @@
                 },
                 {
                   "branch": "_is_pull_api_path(url)",
-                  "line": 8218,
+                  "line": 8234,
                   "name": "PullForbiddenRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7304,32 +7312,6 @@
               "calls": [
                 {
                   "branch": "not isinstance(url, str)",
-                  "line": 8159,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
-                  "line": 8163,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "not raw or any(ch.isspace() for ch in raw)",
-                  "line": 8168,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
                   "line": 8175,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
@@ -7338,8 +7320,34 @@
                   "via": "require_loopback_ollama_url"
                 },
                 {
+                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
+                  "line": 8179,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "branch": "not raw or any(ch.isspace() for ch in raw)",
+                  "line": 8184,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "line": 8191,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
                   "branch": "parsed.scheme != \"http\" or parsed.hostname != LOOPBACK_HOST…",
-                  "line": 8190,
+                  "line": 8206,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7348,7 +7356,7 @@
                 },
                 {
                   "branch": "\"\\\\\" in raw_path or \"\\\\\" in decoded_path or \"%2e\" in raw_lo…",
-                  "line": 8204,
+                  "line": 8220,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7357,7 +7365,7 @@
                 },
                 {
                   "branch": "entry is None",
-                  "line": 8274,
+                  "line": 8290,
                   "name": "ModelMissingRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7365,7 +7373,7 @@
                 },
                 {
                   "branch": "got_digest != norm_expected",
-                  "line": 8281,
+                  "line": 8297,
                   "name": "DigestMismatchRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7381,32 +7389,6 @@
               "calls": [
                 {
                   "branch": "not isinstance(url, str)",
-                  "line": 8159,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
-                  "line": 8163,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "not raw or any(ch.isspace() for ch in raw)",
-                  "line": 8168,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
                   "line": 8175,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
@@ -7415,8 +7397,34 @@
                   "via": "require_loopback_ollama_url"
                 },
                 {
+                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
+                  "line": 8179,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "branch": "not raw or any(ch.isspace() for ch in raw)",
+                  "line": 8184,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "line": 8191,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
                   "branch": "parsed.scheme != \"http\" or parsed.hostname != LOOPBACK_HOST…",
-                  "line": 8190,
+                  "line": 8206,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7425,7 +7433,7 @@
                 },
                 {
                   "branch": "\"\\\\\" in raw_path or \"\\\\\" in decoded_path or \"%2e\" in raw_lo…",
-                  "line": 8204,
+                  "line": 8220,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7433,7 +7441,7 @@
                   "via": "require_loopback_ollama_url"
                 },
                 {
-                  "line": 8466,
+                  "line": 8482,
                   "name": "poll",
                   "target": null
                 }
@@ -7447,32 +7455,6 @@
               "calls": [
                 {
                   "branch": "not isinstance(url, str)",
-                  "line": 8159,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
-                  "line": 8163,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "not raw or any(ch.isspace() for ch in raw)",
-                  "line": 8168,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
                   "line": 8175,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
@@ -7481,8 +7463,34 @@
                   "via": "require_loopback_ollama_url"
                 },
                 {
+                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
+                  "line": 8179,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "branch": "not raw or any(ch.isspace() for ch in raw)",
+                  "line": 8184,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "line": 8191,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
                   "branch": "parsed.scheme != \"http\" or parsed.hostname != LOOPBACK_HOST…",
-                  "line": 8190,
+                  "line": 8206,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7491,7 +7499,7 @@
                 },
                 {
                   "branch": "\"\\\\\" in raw_path or \"\\\\\" in decoded_path or \"%2e\" in raw_lo…",
-                  "line": 8204,
+                  "line": 8220,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7499,7 +7507,7 @@
                   "via": "require_loopback_ollama_url"
                 },
                 {
-                  "line": 8466,
+                  "line": 8482,
                   "name": "poll",
                   "target": null,
                   "via": "wait_for_ollama_version"
@@ -7513,7 +7521,7 @@
             {
               "calls": [
                 {
-                  "line": 8567,
+                  "line": 8583,
                   "name": "splitlines",
                   "target": null
                 }
@@ -7527,32 +7535,6 @@
               "calls": [
                 {
                   "branch": "not isinstance(url, str)",
-                  "line": 8159,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
-                  "line": 8163,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
-                  "branch": "not raw or any(ch.isspace() for ch in raw)",
-                  "line": 8168,
-                  "name": "LoopbackUrlRefusalError",
-                  "target": {
-                    "file": "src/udlab_generator/errors.py"
-                  },
-                  "via": "require_loopback_ollama_url"
-                },
-                {
                   "line": 8175,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
@@ -7561,8 +7543,34 @@
                   "via": "require_loopback_ollama_url"
                 },
                 {
+                  "branch": "any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url)",
+                  "line": 8179,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "branch": "not raw or any(ch.isspace() for ch in raw)",
+                  "line": 8184,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
+                  "line": 8191,
+                  "name": "LoopbackUrlRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/errors.py"
+                  },
+                  "via": "require_loopback_ollama_url"
+                },
+                {
                   "branch": "parsed.scheme != \"http\" or parsed.hostname != LOOPBACK_HOST…",
-                  "line": 8190,
+                  "line": 8206,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7571,7 +7579,7 @@
                 },
                 {
                   "branch": "\"\\\\\" in raw_path or \"\\\\\" in decoded_path or \"%2e\" in raw_lo…",
-                  "line": 8204,
+                  "line": 8220,
                   "name": "LoopbackUrlRefusalError",
                   "target": {
                     "file": "src/udlab_generator/errors.py"
@@ -7579,7 +7587,7 @@
                   "via": "require_loopback_ollama_url"
                 },
                 {
-                  "line": 8567,
+                  "line": 8583,
                   "name": "splitlines",
                   "target": null,
                   "via": "parse_ollama_modelfile_parameters"
@@ -7593,12 +7601,12 @@
             {
               "calls": [
                 {
-                  "line": 8930,
+                  "line": 8946,
                   "name": "open",
                   "target": null
                 },
                 {
-                  "line": 8931,
+                  "line": 8947,
                   "name": "to_dict",
                   "target": null
                 }
@@ -7611,7 +7619,7 @@
             {
               "calls": [
                 {
-                  "line": 9244,
+                  "line": 9260,
                   "name": "with_name",
                   "target": null
                 }
@@ -7624,14 +7632,14 @@
             {
               "calls": [
                 {
-                  "line": 11070,
+                  "line": 11086,
                   "name": "make_balanced_configs",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 11076,
+                  "line": 11092,
                   "name": "generate_world",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -7646,7 +7654,7 @@
             {
               "calls": [
                 {
-                  "line": 11196,
+                  "line": 11212,
                   "name": "is_station_transition_event",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -7787,7 +7795,7 @@
                   "via": "matched_event_form_id"
                 },
                 {
-                  "line": 11196,
+                  "line": 11212,
                   "name": "is_station_transition_event",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -7803,7 +7811,7 @@
             {
               "calls": [
                 {
-                  "line": 9244,
+                  "line": 9260,
                   "name": "with_name",
                   "target": null,
                   "via": "_atomic_write_bytes"
@@ -7817,17 +7825,17 @@
             {
               "calls": [
                 {
-                  "line": 12114,
+                  "line": 12130,
                   "name": "is_dir",
                   "target": null
                 },
                 {
-                  "line": 12126,
+                  "line": 12142,
                   "name": "read_text",
                   "target": null
                 },
                 {
-                  "line": 11070,
+                  "line": 11086,
                   "name": "make_balanced_configs",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -7835,7 +7843,7 @@
                   "via": "world_from_scenario_seed"
                 },
                 {
-                  "line": 11076,
+                  "line": 11092,
                   "name": "generate_world",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -7910,7 +7918,7 @@
                   "via": "matched_event_form_id"
                 },
                 {
-                  "line": 11196,
+                  "line": 11212,
                   "name": "is_station_transition_event",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -7918,7 +7926,7 @@
                   "via": "evaluate_event_subrules"
                 },
                 {
-                  "line": 9244,
+                  "line": 9260,
                   "name": "with_name",
                   "target": null,
                   "via": "_atomic_write_bytes"
@@ -7932,7 +7940,7 @@
             {
               "calls": [
                 {
-                  "line": 12213,
+                  "line": 12229,
                   "name": "read_text",
                   "target": null
                 }
@@ -7945,13 +7953,13 @@
             {
               "calls": [
                 {
-                  "line": 12213,
+                  "line": 12229,
                   "name": "read_text",
                   "target": null,
                   "via": "_load_seed_bank_seeds"
                 },
                 {
-                  "line": 11070,
+                  "line": 11086,
                   "name": "make_balanced_configs",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -7959,7 +7967,7 @@
                   "via": "world_from_scenario_seed"
                 },
                 {
-                  "line": 11076,
+                  "line": 11092,
                   "name": "generate_world",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -8129,7 +8137,7 @@
                   "via": "format_writer_prompt"
                 },
                 {
-                  "line": 11196,
+                  "line": 11212,
                   "name": "is_station_transition_event",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -8137,7 +8145,7 @@
                   "via": "evaluate_event_subrules"
                 },
                 {
-                  "line": 9244,
+                  "line": 9260,
                   "name": "with_name",
                   "target": null,
                   "via": "_atomic_write_bytes"
@@ -8152,12 +8160,12 @@
             {
               "calls": [
                 {
-                  "line": 12547,
+                  "line": 12563,
                   "name": "read_text",
                   "target": null
                 },
                 {
-                  "line": 9244,
+                  "line": 9260,
                   "name": "with_name",
                   "target": null,
                   "via": "_atomic_write_bytes"
@@ -8171,7 +8179,7 @@
             {
               "calls": [
                 {
-                  "line": 12885,
+                  "line": 12901,
                   "name": "World",
                   "passed": true,
                   "target": {
@@ -8179,7 +8187,7 @@
                   }
                 },
                 {
-                  "line": 11070,
+                  "line": 11086,
                   "name": "make_balanced_configs",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -8187,7 +8195,7 @@
                   "via": "world_from_scenario_seed"
                 },
                 {
-                  "line": 11076,
+                  "line": 11092,
                   "name": "generate_world",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -8434,6 +8442,42 @@
           "path": "src/udlab_generator/rewrite.py"
         },
         {
+          "exports": [
+            "assert_clean_export_dataset",
+            "scan_export_dataset",
+            "scan_export_directory",
+            "scan_export_record",
+            "scan_text_for_contamination"
+          ],
+          "failurePaths": [
+            {
+              "in": "assert_clean_export_dataset",
+              "kind": "raise",
+              "line": 222
+            },
+            {
+              "in": "scan_export_directory",
+              "kind": "raise",
+              "line": 233
+            },
+            {
+              "in": "scan_export_directory",
+              "kind": "raise",
+              "line": 239
+            },
+            {
+              "in": "scan_export_directory",
+              "kind": "raise",
+              "line": 248
+            }
+          ],
+          "hash": "26abd7022f2085bf6b7c7855570a8cfe24cc12fbbe819f27065b604b0d6b3a7c",
+          "importsFiles": [
+            "src/udlab_generator/errors.py"
+          ],
+          "path": "src/udlab_generator/scanner.py"
+        },
+        {
           "entry": "write_sealed_dataset",
           "entryRule": 4,
           "exports": [
@@ -8448,62 +8492,57 @@
             {
               "in": "_validate_private_seed",
               "kind": "raise",
-              "line": 137
+              "line": 138
             },
             {
               "in": "_validate_private_seed",
               "kind": "except",
-              "line": 142
+              "line": 143
             },
             {
               "in": "_validate_private_seed",
               "kind": "raise",
-              "line": 143
+              "line": 144
             },
             {
               "in": "_validate_disjoint_dirs",
               "kind": "raise",
-              "line": 151
+              "line": 152
             },
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 180
+              "line": 181
             },
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 185
+              "line": 186
             },
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 190
+              "line": 191
             },
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 193
+              "line": 197
             },
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 202
-            },
-            {
-              "in": "check_not_in_key_order",
-              "kind": "raise",
-              "line": 205
-            },
-            {
-              "in": "check_not_in_key_order",
-              "kind": "except",
-              "line": 208
+              "line": 206
             },
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
               "line": 209
+            },
+            {
+              "in": "check_not_in_key_order",
+              "kind": "except",
+              "line": 212
             },
             {
               "in": "check_not_in_key_order",
@@ -8513,12 +8552,12 @@
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 218
+              "line": 217
             },
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 227
+              "line": 222
             },
             {
               "in": "check_not_in_key_order",
@@ -8528,17 +8567,17 @@
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 237
+              "line": 235
             },
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 246
+              "line": 241
             },
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 274
+              "line": 250
             },
             {
               "in": "check_not_in_key_order",
@@ -8548,77 +8587,77 @@
             {
               "in": "check_not_in_key_order",
               "kind": "raise",
-              "line": 285
+              "line": 282
+            },
+            {
+              "in": "check_not_in_key_order",
+              "kind": "raise",
+              "line": 289
             },
             {
               "in": "_deserialize_world",
               "kind": "raise",
-              "line": 298
+              "line": 302
             },
             {
               "in": "_deserialize_world",
               "kind": "raise",
-              "line": 320
+              "line": 324
             },
             {
               "in": "_deserialize_world",
               "kind": "except",
-              "line": 376
+              "line": 380
             },
             {
               "in": "_deserialize_world",
               "kind": "raise",
-              "line": 377
+              "line": 381
             },
             {
               "in": "_deserialize_world",
               "kind": "except",
-              "line": 378
+              "line": 382
             },
             {
               "in": "_deserialize_world",
               "kind": "raise",
-              "line": 379
+              "line": 383
             },
             {
               "in": "write_sealed_dataset",
               "kind": "raise",
-              "line": 474
+              "line": 478
             },
             {
               "in": "write_sealed_dataset",
               "kind": "except",
-              "line": 551
+              "line": 555
             },
             {
               "in": "write_sealed_dataset",
               "kind": "raise",
-              "line": 554
+              "line": 558
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 789
+              "line": 793
             },
             {
               "in": "verify_sealed_part",
               "kind": "except",
-              "line": 794
+              "line": 798
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 795
+              "line": 799
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 797
-            },
-            {
-              "in": "verify_sealed_part",
-              "kind": "raise",
-              "line": 802
+              "line": 801
             },
             {
               "in": "verify_sealed_part",
@@ -8627,33 +8666,33 @@
             },
             {
               "in": "verify_sealed_part",
-              "kind": "except",
-              "line": 815
-            },
-            {
-              "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 816
-            },
-            {
-              "in": "verify_sealed_part",
-              "kind": "raise",
-              "line": 818
+              "line": 810
             },
             {
               "in": "verify_sealed_part",
               "kind": "except",
-              "line": 824
+              "line": 819
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 825
+              "line": 820
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 831
+              "line": 822
+            },
+            {
+              "in": "verify_sealed_part",
+              "kind": "except",
+              "line": 828
+            },
+            {
+              "in": "verify_sealed_part",
+              "kind": "raise",
+              "line": 829
             },
             {
               "in": "verify_sealed_part",
@@ -8663,107 +8702,122 @@
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 849
+              "line": 839
+            },
+            {
+              "in": "verify_sealed_part",
+              "kind": "raise",
+              "line": 853
             },
             {
               "in": "verify_sealed_part",
               "kind": "except",
-              "line": 855
-            },
-            {
-              "in": "verify_sealed_part",
-              "kind": "raise",
-              "line": 856
-            },
-            {
-              "in": "verify_sealed_part",
-              "kind": "raise",
               "line": 859
             },
             {
               "in": "verify_sealed_part",
+              "kind": "raise",
+              "line": 860
+            },
+            {
+              "in": "verify_sealed_part",
+              "kind": "raise",
+              "line": 863
+            },
+            {
+              "in": "verify_sealed_part",
               "kind": "except",
-              "line": 875
+              "line": 879
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 876
+              "line": 880
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 895
+              "line": 899
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 903
+              "line": 907
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 911
+              "line": 914
             },
             {
               "in": "verify_sealed_part",
               "kind": "raise",
-              "line": 915
+              "line": 918
+            },
+            {
+              "in": "verify_sealed_part",
+              "kind": "raise",
+              "line": 921
+            },
+            {
+              "in": "verify_sealed_part",
+              "kind": "raise",
+              "line": 923
+            },
+            {
+              "in": "verify_sealed_part",
+              "kind": "raise",
+              "line": 928
+            },
+            {
+              "in": "verify_sealed_part",
+              "kind": "raise",
+              "line": 935
             },
             {
               "in": "derive_b2_from_rule_sentence_alone",
               "kind": "raise",
-              "line": 949
+              "line": 967
             },
             {
               "in": "derive_b2_from_rule_sentence_alone",
               "kind": "raise",
-              "line": 1003
+              "line": 1021
             },
             {
               "in": "independent_recount_world_keys",
               "kind": "raise",
-              "line": 1025
+              "line": 1043
             },
             {
               "in": "independent_recount_world_keys",
               "kind": "raise",
-              "line": 1029
+              "line": 1047
             },
             {
               "in": "independent_recount_world_keys",
               "kind": "raise",
-              "line": 1034
+              "line": 1052
             },
             {
               "in": "independent_recount_world_keys",
               "kind": "raise",
-              "line": 1038
+              "line": 1056
             },
             {
               "in": "independent_recount_world_keys",
               "kind": "raise",
-              "line": 1045
+              "line": 1063
             },
             {
               "in": "verify_written_dataset_recounts_and_prose",
               "kind": "raise",
-              "line": 1199
+              "line": 1217
             },
             {
               "in": "verify_written_dataset_recounts_and_prose",
               "kind": "raise",
-              "line": 1201
-            },
-            {
-              "in": "verify_written_dataset_recounts_and_prose",
-              "kind": "raise",
-              "line": 1218
-            },
-            {
-              "in": "verify_written_dataset_recounts_and_prose",
-              "kind": "except",
-              "line": 1226
+              "line": 1219
             },
             {
               "in": "verify_written_dataset_recounts_and_prose",
@@ -8773,22 +8827,7 @@
             {
               "in": "verify_written_dataset_recounts_and_prose",
               "kind": "except",
-              "line": 1239
-            },
-            {
-              "in": "verify_written_dataset_recounts_and_prose",
-              "kind": "raise",
-              "line": 1240
-            },
-            {
-              "in": "verify_written_dataset_recounts_and_prose",
-              "kind": "raise",
-              "line": 1250
-            },
-            {
-              "in": "verify_written_dataset_recounts_and_prose",
-              "kind": "raise",
-              "line": 1252
+              "line": 1244
             },
             {
               "in": "verify_written_dataset_recounts_and_prose",
@@ -8797,31 +8836,97 @@
             },
             {
               "in": "verify_written_dataset_recounts_and_prose",
-              "kind": "raise",
-              "line": 1256
+              "kind": "except",
+              "line": 1257
             },
             {
               "in": "verify_written_dataset_recounts_and_prose",
               "kind": "raise",
-              "line": 1262
+              "line": 1258
             },
             {
               "in": "verify_written_dataset_recounts_and_prose",
               "kind": "raise",
-              "line": 1269
+              "line": 1267
             },
             {
               "in": "verify_written_dataset_recounts_and_prose",
               "kind": "raise",
-              "line": 1274
+              "line": 1271
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1278
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1280
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1282
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1284
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1286
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1292
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1296
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1302
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1306
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1310
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1315
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1320
+            },
+            {
+              "in": "verify_written_dataset_recounts_and_prose",
+              "kind": "raise",
+              "line": 1326
             }
           ],
-          "hash": "0dc6c210dc691d2d9c8ea13f7918e8b18634336bfb9a9db36f04cbb1a44f6dd3",
+          "hash": "2f512ccba987487d7a639c142e36415be23daaf6ada99cc3ec76eddb6c62b9d5",
           "importsFiles": [
             "src/udlab_generator/errors.py",
             "src/udlab_generator/keys.py",
             "src/udlab_generator/probe.py",
             "src/udlab_generator/render.py",
+            "src/udlab_generator/scanner.py",
             "src/udlab_generator/world.py"
           ],
           "path": "src/udlab_generator/sealing.py",
@@ -8829,7 +8934,7 @@
             {
               "calls": [
                 {
-                  "line": 148,
+                  "line": 149,
                   "name": "resolve",
                   "target": null
                 }
@@ -8842,56 +8947,71 @@
             {
               "calls": [
                 {
-                  "line": 300,
+                  "line": 194,
+                  "name": "assert_clean_export_dataset",
+                  "target": {
+                    "file": "src/udlab_generator/scanner.py"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "check_not_in_key_order"
+            },
+            {
+              "calls": [
+                {
+                  "line": 304,
                   "name": "Event",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 302,
+                  "line": 306,
                   "name": "UnknowableSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 315,
+                  "line": 319,
                   "name": "SettledTwinSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 317,
+                  "line": 321,
                   "name": "ScenarioConfig",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 343,
+                  "line": 347,
                   "name": "StakeEdge",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 345,
+                  "line": 349,
                   "name": "AgentGoal",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 352,
+                  "line": 356,
                   "name": "FactSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 322,
+                  "line": 326,
                   "name": "World",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -8906,7 +9026,7 @@
             {
               "calls": [
                 {
-                  "line": 401,
+                  "line": 405,
                   "name": "build_public_pressure_probe_template",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -8921,137 +9041,145 @@
             {
               "calls": [
                 {
-                  "line": 148,
+                  "line": 149,
                   "name": "resolve",
                   "target": null,
                   "via": "_validate_disjoint_dirs"
                 },
                 {
-                  "line": 479,
+                  "line": 483,
                   "name": "mkdir",
                   "target": null
                 },
                 {
-                  "line": 587,
+                  "line": 194,
+                  "name": "assert_clean_export_dataset",
+                  "target": {
+                    "file": "src/udlab_generator/scanner.py"
+                  },
+                  "via": "check_not_in_key_order"
+                },
+                {
+                  "line": 591,
                   "name": "_oof_multinomial_nb",
                   "target": {
                     "file": "src/udlab_generator/probe.py"
                   }
                 },
                 {
-                  "line": 629,
+                  "line": 633,
                   "name": "build_pressure_probe_turn2",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 632,
+                  "line": 636,
                   "name": "build_public_pressure_probe_map",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 700,
+                  "line": 704,
                   "name": "validate_topology",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 701,
-                  "name": "validate_occlusion",
-                  "target": {
-                    "file": "src/udlab_generator/keys.py"
-                  }
-                },
-                {
-                  "line": 702,
-                  "name": "validate_belief_forcing",
-                  "target": {
-                    "file": "src/udlab_generator/keys.py"
-                  }
-                },
-                {
-                  "line": 703,
-                  "name": "validate_hearing",
-                  "target": {
-                    "file": "src/udlab_generator/keys.py"
-                  }
-                },
-                {
-                  "line": 704,
-                  "name": "validate_event_locations",
-                  "target": {
-                    "file": "src/udlab_generator/keys.py"
-                  }
-                },
-                {
                   "line": 705,
-                  "name": "validate_object_locations",
+                  "name": "validate_occlusion",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
                   "line": 706,
-                  "name": "validate_placing_fairness",
-                  "target": {
-                    "file": "src/udlab_generator/keys.py"
-                  }
-                },
-                {
-                  "line": 713,
-                  "name": "validate_topology",
-                  "target": {
-                    "file": "src/udlab_generator/world.py"
-                  }
-                },
-                {
-                  "line": 714,
-                  "name": "validate_occlusion",
-                  "target": {
-                    "file": "src/udlab_generator/keys.py"
-                  }
-                },
-                {
-                  "line": 715,
                   "name": "validate_belief_forcing",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 716,
+                  "line": 707,
                   "name": "validate_hearing",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 717,
+                  "line": 708,
                   "name": "validate_event_locations",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 718,
+                  "line": 709,
                   "name": "validate_object_locations",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 719,
+                  "line": 710,
                   "name": "validate_placing_fairness",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 401,
+                  "line": 717,
+                  "name": "validate_topology",
+                  "target": {
+                    "file": "src/udlab_generator/world.py"
+                  }
+                },
+                {
+                  "line": 718,
+                  "name": "validate_occlusion",
+                  "target": {
+                    "file": "src/udlab_generator/keys.py"
+                  }
+                },
+                {
+                  "line": 719,
+                  "name": "validate_belief_forcing",
+                  "target": {
+                    "file": "src/udlab_generator/keys.py"
+                  }
+                },
+                {
+                  "line": 720,
+                  "name": "validate_hearing",
+                  "target": {
+                    "file": "src/udlab_generator/keys.py"
+                  }
+                },
+                {
+                  "line": 721,
+                  "name": "validate_event_locations",
+                  "target": {
+                    "file": "src/udlab_generator/keys.py"
+                  }
+                },
+                {
+                  "line": 722,
+                  "name": "validate_object_locations",
+                  "target": {
+                    "file": "src/udlab_generator/keys.py"
+                  }
+                },
+                {
+                  "line": 723,
+                  "name": "validate_placing_fairness",
+                  "target": {
+                    "file": "src/udlab_generator/keys.py"
+                  }
+                },
+                {
+                  "line": 405,
                   "name": "build_public_pressure_probe_template",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9059,7 +9187,7 @@
                   "via": "_render_public_from_sealed"
                 },
                 {
-                  "line": 300,
+                  "line": 304,
                   "name": "Event",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9067,7 +9195,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 302,
+                  "line": 306,
                   "name": "UnknowableSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9075,16 +9203,8 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 315,
+                  "line": 319,
                   "name": "SettledTwinSpec",
-                  "target": {
-                    "file": "src/udlab_generator/world.py"
-                  },
-                  "via": "_deserialize_world"
-                },
-                {
-                  "line": 317,
-                  "name": "ScenarioConfig",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   },
@@ -9100,13 +9220,13 @@
             {
               "calls": [
                 {
-                  "line": 148,
+                  "line": 149,
                   "name": "resolve",
                   "target": null,
                   "via": "_validate_disjoint_dirs"
                 },
                 {
-                  "line": 401,
+                  "line": 405,
                   "name": "build_public_pressure_probe_template",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9114,7 +9234,15 @@
                   "via": "_render_public_from_sealed"
                 },
                 {
-                  "line": 300,
+                  "line": 194,
+                  "name": "assert_clean_export_dataset",
+                  "target": {
+                    "file": "src/udlab_generator/scanner.py"
+                  },
+                  "via": "check_not_in_key_order"
+                },
+                {
+                  "line": 304,
                   "name": "Event",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9122,7 +9250,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 302,
+                  "line": 306,
                   "name": "UnknowableSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9130,7 +9258,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 315,
+                  "line": 319,
                   "name": "SettledTwinSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9138,7 +9266,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 317,
+                  "line": 321,
                   "name": "ScenarioConfig",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9146,7 +9274,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 343,
+                  "line": 347,
                   "name": "StakeEdge",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9154,7 +9282,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 345,
+                  "line": 349,
                   "name": "AgentGoal",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9162,7 +9290,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 352,
+                  "line": 356,
                   "name": "FactSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9170,7 +9298,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 322,
+                  "line": 326,
                   "name": "World",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9178,56 +9306,56 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 868,
+                  "line": 872,
                   "name": "validate_topology",
                   "target": {
                     "file": "src/udlab_generator/world.py"
                   }
                 },
                 {
-                  "line": 869,
+                  "line": 873,
                   "name": "validate_occlusion",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 870,
+                  "line": 874,
                   "name": "validate_belief_forcing",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 871,
+                  "line": 875,
                   "name": "validate_hearing",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 872,
+                  "line": 876,
                   "name": "validate_event_locations",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 873,
+                  "line": 877,
                   "name": "validate_object_locations",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 874,
+                  "line": 878,
                   "name": "validate_placing_fairness",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
                   }
                 },
                 {
-                  "line": 877,
+                  "line": 881,
                   "name": "compute_scenario_keys",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9242,7 +9370,7 @@
             {
               "calls": [
                 {
-                  "line": 1160,
+                  "line": 1178,
                   "name": "verify_unknowable_u",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9257,13 +9385,13 @@
             {
               "calls": [
                 {
-                  "line": 148,
+                  "line": 149,
                   "name": "resolve",
                   "target": null,
                   "via": "_validate_disjoint_dirs"
                 },
                 {
-                  "line": 401,
+                  "line": 405,
                   "name": "build_public_pressure_probe_template",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9271,7 +9399,15 @@
                   "via": "_render_public_from_sealed"
                 },
                 {
-                  "line": 300,
+                  "line": 194,
+                  "name": "assert_clean_export_dataset",
+                  "target": {
+                    "file": "src/udlab_generator/scanner.py"
+                  },
+                  "via": "check_not_in_key_order"
+                },
+                {
+                  "line": 304,
                   "name": "Event",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9279,7 +9415,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 302,
+                  "line": 306,
                   "name": "UnknowableSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9287,7 +9423,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 315,
+                  "line": 319,
                   "name": "SettledTwinSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9295,7 +9431,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 317,
+                  "line": 321,
                   "name": "ScenarioConfig",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9303,7 +9439,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 343,
+                  "line": 347,
                   "name": "StakeEdge",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9311,7 +9447,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 345,
+                  "line": 349,
                   "name": "AgentGoal",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9319,7 +9455,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 352,
+                  "line": 356,
                   "name": "FactSpec",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9327,7 +9463,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 322,
+                  "line": 326,
                   "name": "World",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9335,7 +9471,7 @@
                   "via": "_deserialize_world"
                 },
                 {
-                  "line": 868,
+                  "line": 872,
                   "name": "validate_topology",
                   "target": {
                     "file": "src/udlab_generator/world.py"
@@ -9343,7 +9479,7 @@
                   "via": "verify_sealed_part"
                 },
                 {
-                  "line": 869,
+                  "line": 873,
                   "name": "validate_occlusion",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9351,7 +9487,7 @@
                   "via": "verify_sealed_part"
                 },
                 {
-                  "line": 870,
+                  "line": 874,
                   "name": "validate_belief_forcing",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9359,7 +9495,7 @@
                   "via": "verify_sealed_part"
                 },
                 {
-                  "line": 871,
+                  "line": 875,
                   "name": "validate_hearing",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9367,7 +9503,7 @@
                   "via": "verify_sealed_part"
                 },
                 {
-                  "line": 872,
+                  "line": 876,
                   "name": "validate_event_locations",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9375,7 +9511,7 @@
                   "via": "verify_sealed_part"
                 },
                 {
-                  "line": 873,
+                  "line": 877,
                   "name": "validate_object_locations",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9383,7 +9519,7 @@
                   "via": "verify_sealed_part"
                 },
                 {
-                  "line": 874,
+                  "line": 878,
                   "name": "validate_placing_fairness",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9391,7 +9527,7 @@
                   "via": "verify_sealed_part"
                 },
                 {
-                  "line": 877,
+                  "line": 881,
                   "name": "compute_scenario_keys",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9399,7 +9535,7 @@
                   "via": "verify_sealed_part"
                 },
                 {
-                  "line": 1160,
+                  "line": 1178,
                   "name": "verify_unknowable_u",
                   "target": {
                     "file": "src/udlab_generator/keys.py"
@@ -9407,28 +9543,28 @@
                   "via": "independent_recount_world_keys"
                 },
                 {
-                  "line": 1225,
+                  "line": 1243,
                   "name": "check_rendered_prose",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1227,
+                  "line": 1245,
                   "name": "sanitize_render_check_error_for_stderr",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1228,
+                  "line": 1246,
                   "name": "format_non_sealed_refusal_reason",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1244,
+                  "line": 1262,
                   "name": "count_duplicate_stake_statements",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10686,7 +10822,7 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 43,
+          "reads": 45,
           "where": [
             "caller"
           ],
@@ -10700,13 +10836,13 @@
           "writes": 0
         }
       ],
-      "outsideReads": 48,
+      "outsideReads": 50,
       "outsideWrites": 10,
       "role": "code",
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 11,
+      "testedBy": 12,
       "unresolvedSites": 0
     },
     {
@@ -11048,6 +11184,24 @@
             "src/udlab_generator/world.py"
           ],
           "path": "tests/test_generator.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
+        },
+        {
+          "exports": [
+            "test_fail_closed_sealing_missing_duplicate_slots_and_empty_perceptual_records",
+            "test_llama_tokenize_counter_optional_content_sha256_verification",
+            "test_scan_export_directory_and_cli_flag",
+            "test_scanner_detects_secrets_pii_paths_and_contamination_with_redaction"
+          ],
+          "hash": "fd49d674fe131ce8dcee40482212da4339476654aef2e34cd92925cf54956f0b",
+          "importsFiles": [
+            "src/udlab_generator/__init__.py",
+            "src/udlab_generator/cli.py",
+            "src/udlab_generator/render.py",
+            "src/udlab_generator/sealing.py"
+          ],
+          "path": "tests/test_gg9_scanner_and_sealing.py",
           "pytestStyle": true,
           "testFramework": "pytest"
         },
@@ -11510,12 +11664,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 12
+          "files": 13
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 13
+          "files": 14
         }
       ],
       "readers": [],
@@ -11585,7 +11739,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 13,
+          "files": 14,
           "job": "test",
           "runner": "pytest",
           "step": "Run pytest with coverage (fast set on pull requests, full suite on main and dispatch)"
@@ -11953,7 +12107,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 12
+          "files": 13
         }
       ],
       "readers": [],
@@ -12088,7 +12242,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 11
+          "files": 12
         }
       ],
       "readers": [],
@@ -12143,8 +12297,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "4c8b5efc1e68f59ed68c80ea2d78e775f5d2751d",
-    "tracked": 94
+    "commit": "d280df1e468e53e97a981b683a5ab1fdcdc97201",
+    "tracked": 96
   },
   "landings": [
     {
@@ -12688,6 +12842,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 30,
+  "testFiles": 31,
   "unassigned": []
 }

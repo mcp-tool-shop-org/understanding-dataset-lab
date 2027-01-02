@@ -49,64 +49,32 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 3,
+      "added": 2,
       "assigned": 0,
-      "changed": 30,
+      "changed": 6,
       "moved": 0,
-      "parts": 6,
+      "parts": 3,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "door",
-        "sentence": "ci's push trigger now also names `site/**` and no longer names `site/package*.json`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "ci now also runs site/astro.config.mjs and site/src/.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "site/astro.config.mjs",
-          "site/src/"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "Release (.github/workflows/release.yml) is a new door. It starts when a tag matching `v*` is pushed. It checks src/udlab_generator/.",
-        "subjects": [
-          ".github/workflows/release.yml",
-          "src/udlab_generator/"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "pyproject.toml is now also read by .github/workflows/release.yml.",
-        "subjects": [
-          "pyproject.toml",
-          ".github/workflows/release.yml"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "3 files added and 30 changed content, across 6 parts.",
+        "sentence": "Nothing structural changed since 2026-12-29; 2 files added and 6 changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "56bbdad0a920a6aa52c6ab90066dd4bfb8994e72",
-      "generatedAt": "2026-12-09T18:44:32.923Z"
+      "commit": "4c8b5efc1e68f59ed68c80ea2d78e775f5d2751d",
+      "generatedAt": "2026-12-29T12:39:30.682Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [
     {
       "a": "src/udlab_generator/render.py",
       "b": "tests/test_generator.py",
-      "either": 40,
+      "either": 41,
       "partLabels": [
         "src",
         "tests"
@@ -119,9 +87,24 @@
       "shared": 32
     },
     {
+      "a": "src/udlab_generator/__init__.py",
+      "b": "src/udlab_generator/render.py",
+      "either": 40,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 26
+    },
+    {
       "a": "src/udlab_generator/keys.py",
       "b": "src/udlab_generator/world.py",
-      "either": 9,
+      "either": 10,
       "partLabels": [
         "src",
         "src"
@@ -135,23 +118,8 @@
     },
     {
       "a": "src/udlab_generator/__init__.py",
-      "b": "src/udlab_generator/render.py",
-      "either": 39,
-      "partLabels": [
-        "src",
-        "src"
-      ],
-      "parts": [
-        "src",
-        "src"
-      ],
-      "relation": "inside",
-      "shared": 25
-    },
-    {
-      "a": "src/udlab_generator/__init__.py",
       "b": "tests/test_generator.py",
-      "either": 38,
+      "either": 39,
       "partLabels": [
         "src",
         "tests"
@@ -166,7 +134,7 @@
     {
       "a": "src/udlab_generator/__init__.py",
       "b": "src/udlab_generator/cli.py",
-      "either": 30,
+      "either": 31,
       "partLabels": [
         "src",
         "src"
@@ -176,17 +144,18 @@
         "src"
       ],
       "relation": "inside",
-      "shared": 16
+      "shared": 17
     }
   ],
   "changesTogetherNote": [
+    "1 file changed together with its own test, as expected.",
     "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
     "Window: 180 days; a pair counts from 3 shared commits, since 5 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 0,
-  "commit": "4c8b5efc1e68f59ed68c80ea2d78e775f5d2751d",
+  "changesTogetherWithTests": 1,
+  "commit": "d280df1e468e53e97a981b683a5ab1fdcdc97201",
   "defaultBranch": "main",
-  "derived": "8 parts, mostly Python (27 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.",
+  "derived": "8 parts, mostly Python (29 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.",
   "doors": [
     {
       "checks": [
@@ -220,12 +189,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 12
+          "files": 13
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 13
+          "files": 14
         }
       ],
       "runs": [
@@ -291,7 +260,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 12
+          "files": 13
         }
       ],
       "runs": [],
@@ -344,7 +313,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 11
+          "files": 12
         }
       ],
       "runs": [
@@ -369,10 +338,10 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-29T12:39:30.682Z",
+  "generatedAt": "2027-01-02T06:57:45.912Z",
   "limits": [
     "7 reads use paths built at run time and are not named here.",
-    "26 writes and 59 reads go to a path their caller passes, not to this repository.",
+    "26 writes and 61 reads go to a path their caller passes, not to this repository.",
     "5 reads go to the directory the command is run in, not to this repository.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
@@ -411,10 +380,10 @@
   "startReason": "This path follows udlab-gen (a command people run) from its entry, since ci runs only tests, scripts that import no code here and checks.",
   "summary": "understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts them into prose with a local writer model, checks every rendering against the plan, and seals the code-made answer keys with a private seed.",
   "summaryFrom": "person",
-  "testFiles": 30,
+  "testFiles": 31,
   "testedBy": {
     "scripts": 1,
-    "src": 11
+    "src": 12
   },
   "testedCodeParts": 2,
   "unnamedWrites": 0,
