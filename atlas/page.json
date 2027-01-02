@@ -49,9 +49,9 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 1,
       "assigned": 0,
-      "changed": 4,
+      "changed": 2,
       "moved": 0,
       "parts": 2,
       "removed": 0,
@@ -60,24 +60,102 @@
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2027-01-02; 4 files changed content.",
+        "sentence": "Nothing structural changed since 2027-01-02; 1 file added and 2 changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "d280df1e468e53e97a981b683a5ab1fdcdc97201",
-      "generatedAt": "2027-01-02T06:57:45.912Z"
+      "commit": "347c2b26e158c82d8218363cd15f5075faa345ff",
+      "generatedAt": "2027-01-02T09:09:51.176Z"
     },
     "unchanged": true
   },
-  "changesTogether": [],
-  "changesTogetherNote": [
-    "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
+  "changesTogether": [
+    {
+      "a": "src/udlab_generator/render.py",
+      "b": "tests/test_generator.py",
+      "either": 42,
+      "partLabels": [
+        "src",
+        "tests"
+      ],
+      "parts": [
+        "src",
+        "tests"
+      ],
+      "relation": "b-imports-a",
+      "shared": 32
+    },
+    {
+      "a": "src/udlab_generator/__init__.py",
+      "b": "src/udlab_generator/render.py",
+      "either": 41,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 27
+    },
+    {
+      "a": "src/udlab_generator/keys.py",
+      "b": "src/udlab_generator/world.py",
+      "either": 10,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 6
+    },
+    {
+      "a": "src/udlab_generator/__init__.py",
+      "b": "src/udlab_generator/cli.py",
+      "either": 32,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 18
+    },
+    {
+      "a": "src/udlab_generator/__init__.py",
+      "b": "tests/test_generator.py",
+      "either": 40,
+      "partLabels": [
+        "src",
+        "tests"
+      ],
+      "parts": [
+        "src",
+        "tests"
+      ],
+      "relation": "b-imports-a",
+      "shared": 22
+    }
   ],
-  "changesTogetherWithTests": 0,
-  "commit": "347c2b26e158c82d8218363cd15f5075faa345ff",
-  "defaultBranch": "stitch/wave-aa-understanding-dataset-lab",
-  "derived": "8 parts, mostly Python (29 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.",
+  "changesTogetherNote": [
+    "1 file changed together with its own test, as expected.",
+    "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
+    "Window: 180 days; a pair counts from 3 shared commits, since 5 source files reach 10 revisions; the floor rises to 10 when 25 do."
+  ],
+  "changesTogetherWithTests": 1,
+  "commit": "051bec29d6afbbbb3c93939f5563ab5103cb79ed",
+  "defaultBranch": "main",
+  "derived": "8 parts, mostly Python (30 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.",
   "doors": [
     {
       "checks": [
@@ -116,7 +194,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 14
+          "files": 15
         }
       ],
       "runs": [
@@ -260,12 +338,12 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T09:09:51.176Z",
+  "generatedAt": "2027-01-02T13:13:38.146Z",
   "limits": [
     "7 reads use paths built at run time and are not named here.",
     "26 writes and 61 reads go to a path their caller passes, not to this repository.",
     "5 reads go to the directory the command is run in, not to this repository.",
-    "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
+    "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
   "partLabels": {
@@ -302,10 +380,10 @@
   "startReason": "This path follows udlab-gen (a command people run) from its entry, since ci runs only tests, scripts that import no code here and checks.",
   "summary": "understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts them into prose with a local writer model, checks every rendering against the plan, and seals the code-made answer keys with a private seed.",
   "summaryFrom": "person",
-  "testFiles": 31,
+  "testFiles": 32,
   "testedBy": {
     "scripts": 1,
-    "src": 12
+    "src": 13
   },
   "testedCodeParts": 2,
   "unnamedWrites": 0,

@@ -2592,6 +2592,14 @@
                   "branch": "args.dry",
                   "inner": [
                     {
+                      "branch": "max_num_ctx > DEFAULT_WRITER_MAX_NUM_CTX",
+                      "line": 633,
+                      "name": "MaxNumCtxRefusalError",
+                      "target": {
+                        "file": "src/udlab_generator/render.py"
+                      }
+                    },
+                    {
                       "branch": "seed_bank is not None",
                       "line": 602,
                       "name": "_load_seed_bank_seeds",
@@ -2633,14 +2641,14 @@
                       "via": "_resolve_stage5_worlds_and_seed_bank"
                     },
                     {
-                      "line": 645,
+                      "line": 650,
                       "name": "generate_stage5_shape_plan",
                       "target": {
                         "file": "src/udlab_generator/shape_templates.py"
                       }
                     },
                     {
-                      "line": 648,
+                      "line": 653,
                       "name": "SHAPE_PLAN_BLOCK_SIZE",
                       "passed": true,
                       "target": {
@@ -2648,36 +2656,29 @@
                       }
                     },
                     {
-                      "line": 677,
+                      "line": 682,
                       "name": "load_writer_prompt_template",
                       "target": {
                         "file": "src/udlab_generator/render.py"
                       }
                     },
                     {
-                      "line": 687,
+                      "line": 692,
                       "name": "format_writer_prompt",
                       "target": {
                         "file": "src/udlab_generator/render.py"
                       }
                     },
                     {
-                      "line": 698,
+                      "line": 703,
                       "name": "count_prompt_tokens_exact",
                       "target": {
                         "file": "src/udlab_generator/render.py"
                       }
                     },
                     {
-                      "line": 702,
+                      "line": 707,
                       "name": "estimate_prompt_tokens",
-                      "target": {
-                        "file": "src/udlab_generator/render.py"
-                      }
-                    },
-                    {
-                      "line": 704,
-                      "name": "prompt_fits_num_ctx_cap",
                       "target": {
                         "file": "src/udlab_generator/render.py"
                       }
@@ -2696,7 +2697,7 @@
                   "inner": [
                     {
                       "branch": "resolved_retry_form not in VALID_RETRY_FORMS",
-                      "line": 1583,
+                      "line": 1588,
                       "name": "VALID_RETRY_FORMS",
                       "passed": true,
                       "target": {
@@ -2705,7 +2706,7 @@
                     },
                     {
                       "branch": "goal_mode not in VALID_GOAL_MODES",
-                      "line": 1587,
+                      "line": 1592,
                       "name": "VALID_GOAL_MODES",
                       "passed": true,
                       "target": {
@@ -2714,14 +2715,14 @@
                     },
                     {
                       "branch": "max_num_ctx > DEFAULT_WRITER_MAX_NUM_CTX",
-                      "line": 1590,
+                      "line": 1595,
                       "name": "MaxNumCtxRefusalError",
                       "target": {
                         "file": "src/udlab_generator/render.py"
                       }
                     },
                     {
-                      "line": 1608,
+                      "line": 1613,
                       "name": "DEFAULT_WRITER_MODEL_PIN",
                       "passed": true,
                       "target": {
@@ -2729,7 +2730,7 @@
                       }
                     },
                     {
-                      "line": 1615,
+                      "line": 1620,
                       "name": "mkdir",
                       "target": null
                     },
@@ -2775,14 +2776,14 @@
                       "via": "_resolve_stage5_worlds_and_seed_bank"
                     },
                     {
-                      "line": 1696,
+                      "line": 1701,
                       "name": "generate_stage5_shape_plan",
                       "target": {
                         "file": "src/udlab_generator/shape_templates.py"
                       }
                     },
                     {
-                      "line": 1699,
+                      "line": 1704,
                       "name": "SHAPE_PLAN_BLOCK_SIZE",
                       "passed": true,
                       "target": {
@@ -9732,24 +9733,24 @@
               "line": 631
             },
             {
+              "in": "run_stage5_dry",
+              "kind": "raise",
+              "line": 633
+            },
+            {
               "in": "_assemble_final_events_for_rendering",
               "kind": "raise",
-              "line": 862
+              "line": 867
             },
             {
               "in": "_read_sealed_b_prose_for_rendering",
               "kind": "except",
-              "line": 917
+              "line": 922
             },
             {
               "in": "_fsync_directory_if_supported",
               "kind": "except",
-              "line": 929
-            },
-            {
-              "in": "_fsync_directory_if_supported",
-              "kind": "except",
-              "line": 933
+              "line": 934
             },
             {
               "in": "_fsync_directory_if_supported",
@@ -9757,34 +9758,29 @@
               "line": 938
             },
             {
+              "in": "_fsync_directory_if_supported",
+              "kind": "except",
+              "line": 943
+            },
+            {
               "in": "_wrap_rewrite_client_for_endpoint_counts",
               "kind": "except",
-              "line": 1073
+              "line": 1078
             },
             {
               "in": "check_endpoints_partial_offload",
               "kind": "raise",
-              "line": 1193
+              "line": 1198
             },
             {
               "in": "_sample_rung_events_at_most_one_per_rendering",
               "kind": "raise",
-              "line": 1438
+              "line": 1443
             },
             {
               "in": "_check_resume_environment_drift",
               "kind": "raise",
-              "line": 1530
-            },
-            {
-              "in": "run_stage5_pipeline",
-              "kind": "raise",
-              "line": 1577
-            },
-            {
-              "in": "run_stage5_pipeline",
-              "kind": "raise",
-              "line": 1579
+              "line": 1535
             },
             {
               "in": "run_stage5_pipeline",
@@ -9794,12 +9790,17 @@
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 1586
+              "line": 1584
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 1590
+              "line": 1587
+            },
+            {
+              "in": "run_stage5_pipeline",
+              "kind": "raise",
+              "line": 1591
             },
             {
               "in": "run_stage5_pipeline",
@@ -9809,7 +9810,7 @@
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 1626
+              "line": 1600
             },
             {
               "in": "run_stage5_pipeline",
@@ -9829,100 +9830,105 @@
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 1752
+              "line": 1646
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 1769
+              "line": 1757
+            },
+            {
+              "in": "run_stage5_pipeline",
+              "kind": "raise",
+              "line": 1774
             },
             {
               "in": "_check_partial_offload_or_stop",
               "kind": "except",
-              "line": 2057
+              "line": 2062
             },
             {
               "in": "_check_partial_offload_or_stop",
               "kind": "raise",
-              "line": 2076
+              "line": 2081
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "except",
-              "line": 2286
+              "line": 2291
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "except",
-              "line": 2373
+              "line": 2378
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "except",
-              "line": 2528
+              "line": 2533
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 2540
+              "line": 2545
             },
             {
               "in": "_rung_client_proxy",
               "kind": "except",
-              "line": 2579
+              "line": 2584
             },
             {
               "in": "_rung_client_proxy",
               "kind": "raise",
-              "line": 2580
+              "line": 2585
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "except",
-              "line": 2606
+              "line": 2611
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 2607
+              "line": 2612
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "except",
-              "line": 2623
+              "line": 2628
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 2642
+              "line": 2647
             },
             {
               "in": "_rewrite_client_proxy",
               "kind": "except",
-              "line": 2721
+              "line": 2726
             },
             {
               "in": "_rewrite_client_proxy",
               "kind": "raise",
-              "line": 2722
+              "line": 2727
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "except",
-              "line": 2786
+              "line": 2791
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 2787
+              "line": 2792
             },
             {
               "in": "run_stage5_pipeline",
               "kind": "raise",
-              "line": 2887
+              "line": 2892
             }
           ],
-          "hash": "d2fe5665af9c2bdb4edde99dead7c9613a8f8b160504e68e915e4c1e8a5faeeb",
+          "hash": "d698d08f83b0940242193bee9ccec447f8b78407fbb42ef170487ee82b1f05af",
           "importsFiles": [
             "src/udlab_generator/errors.py",
             "src/udlab_generator/render.py",
@@ -10059,6 +10065,14 @@
             {
               "calls": [
                 {
+                  "branch": "max_num_ctx > DEFAULT_WRITER_MAX_NUM_CTX",
+                  "line": 633,
+                  "name": "MaxNumCtxRefusalError",
+                  "target": {
+                    "file": "src/udlab_generator/render.py"
+                  }
+                },
+                {
                   "branch": "seed_bank is not None",
                   "line": 602,
                   "name": "_load_seed_bank_seeds",
@@ -10100,14 +10114,14 @@
                   "via": "_resolve_stage5_worlds_and_seed_bank"
                 },
                 {
-                  "line": 645,
+                  "line": 650,
                   "name": "generate_stage5_shape_plan",
                   "target": {
                     "file": "src/udlab_generator/shape_templates.py"
                   }
                 },
                 {
-                  "line": 648,
+                  "line": 653,
                   "name": "SHAPE_PLAN_BLOCK_SIZE",
                   "passed": true,
                   "target": {
@@ -10115,42 +10129,42 @@
                   }
                 },
                 {
-                  "line": 677,
+                  "line": 682,
                   "name": "load_writer_prompt_template",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 687,
+                  "line": 692,
                   "name": "format_writer_prompt",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 698,
+                  "line": 703,
                   "name": "count_prompt_tokens_exact",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 702,
+                  "line": 707,
                   "name": "estimate_prompt_tokens",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 704,
+                  "line": 709,
                   "name": "prompt_fits_num_ctx_cap",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 708,
+                  "line": 713,
                   "name": "NUM_CTX_MARGIN_TOKENS",
                   "passed": true,
                   "target": {
@@ -10166,7 +10180,7 @@
             {
               "calls": [
                 {
-                  "line": 771,
+                  "line": 776,
                   "name": "event_shape_plan_variant",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10181,7 +10195,7 @@
             {
               "calls": [
                 {
-                  "line": 805,
+                  "line": 810,
                   "name": "match_rendering_event_forms",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10220,7 +10234,7 @@
                   "via": "compute_event_folded_flags"
                 },
                 {
-                  "line": 868,
+                  "line": 873,
                   "name": "event_shape_plan_variant",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10235,17 +10249,17 @@
             {
               "calls": [
                 {
-                  "line": 894,
+                  "line": 899,
                   "name": "is_file",
                   "target": null
                 },
                 {
-                  "line": 897,
+                  "line": 902,
                   "name": "read_text",
                   "target": null
                 },
                 {
-                  "line": 916,
+                  "line": 921,
                   "name": "splice_goal_tokens",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10260,7 +10274,7 @@
             {
               "calls": [
                 {
-                  "line": 924,
+                  "line": 929,
                   "name": "is_dir",
                   "target": null
                 }
@@ -10273,17 +10287,17 @@
             {
               "calls": [
                 {
-                  "line": 944,
+                  "line": 949,
                   "name": "is_file",
                   "target": null
                 },
                 {
-                  "line": 945,
+                  "line": 950,
                   "name": "open",
                   "target": null
                 },
                 {
-                  "line": 924,
+                  "line": 929,
                   "name": "is_dir",
                   "target": null,
                   "via": "_fsync_directory_if_supported"
@@ -10297,26 +10311,26 @@
             {
               "calls": [
                 {
-                  "line": 956,
+                  "line": 961,
                   "name": "append_sealed_response",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 944,
+                  "line": 949,
                   "name": "is_file",
                   "target": null,
                   "via": "_flush_sealed_store"
                 },
                 {
-                  "line": 945,
+                  "line": 950,
                   "name": "open",
                   "target": null,
                   "via": "_flush_sealed_store"
                 },
                 {
-                  "line": 924,
+                  "line": 929,
                   "name": "is_dir",
                   "target": null,
                   "via": "_fsync_directory_if_supported"
@@ -10330,21 +10344,21 @@
             {
               "calls": [
                 {
-                  "line": 984,
+                  "line": 989,
                   "name": "compute_sealed_response_digests",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 987,
+                  "line": 992,
                   "name": "SealedResponseEntry",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 956,
+                  "line": 961,
                   "name": "append_sealed_response",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10352,19 +10366,19 @@
                   "via": "_append_and_flush_sealed_response"
                 },
                 {
-                  "line": 944,
+                  "line": 949,
                   "name": "is_file",
                   "target": null,
                   "via": "_flush_sealed_store"
                 },
                 {
-                  "line": 945,
+                  "line": 950,
                   "name": "open",
                   "target": null,
                   "via": "_flush_sealed_store"
                 },
                 {
-                  "line": 924,
+                  "line": 929,
                   "name": "is_dir",
                   "target": null,
                   "via": "_fsync_directory_if_supported"
@@ -10378,12 +10392,12 @@
             {
               "calls": [
                 {
-                  "line": 1013,
+                  "line": 1018,
                   "name": "with_name",
                   "target": null
                 },
                 {
-                  "line": 924,
+                  "line": 929,
                   "name": "is_dir",
                   "target": null,
                   "via": "_fsync_directory_if_supported"
@@ -10397,7 +10411,7 @@
             {
               "calls": [
                 {
-                  "line": 1136,
+                  "line": 1141,
                   "name": "PINNED_WRITER_MODEL_TAG",
                   "passed": true,
                   "target": {
@@ -10413,7 +10427,7 @@
             {
               "calls": [
                 {
-                  "line": 1136,
+                  "line": 1141,
                   "name": "PINNED_WRITER_MODEL_TAG",
                   "passed": true,
                   "target": {
@@ -10422,7 +10436,7 @@
                   "via": "_normalize_own_model_tags"
                 },
                 {
-                  "line": 1173,
+                  "line": 1178,
                   "name": "require_loopback_ollama_url",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10437,7 +10451,7 @@
             {
               "calls": [
                 {
-                  "line": 1136,
+                  "line": 1141,
                   "name": "PINNED_WRITER_MODEL_TAG",
                   "passed": true,
                   "target": {
@@ -10446,7 +10460,7 @@
                   "via": "_normalize_own_model_tags"
                 },
                 {
-                  "line": 1235,
+                  "line": 1240,
                   "name": "require_loopback_ollama_url",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10461,13 +10475,13 @@
             {
               "calls": [
                 {
-                  "line": 1013,
+                  "line": 1018,
                   "name": "with_name",
                   "target": null,
                   "via": "_atomic_write_json"
                 },
                 {
-                  "line": 924,
+                  "line": 929,
                   "name": "is_dir",
                   "target": null,
                   "via": "_fsync_directory_if_supported"
@@ -10482,7 +10496,7 @@
               "calls": [
                 {
                   "branch": "resolved_retry_form not in VALID_RETRY_FORMS",
-                  "line": 1583,
+                  "line": 1588,
                   "name": "VALID_RETRY_FORMS",
                   "passed": true,
                   "target": {
@@ -10491,7 +10505,7 @@
                 },
                 {
                   "branch": "goal_mode not in VALID_GOAL_MODES",
-                  "line": 1587,
+                  "line": 1592,
                   "name": "VALID_GOAL_MODES",
                   "passed": true,
                   "target": {
@@ -10500,14 +10514,14 @@
                 },
                 {
                   "branch": "max_num_ctx > DEFAULT_WRITER_MAX_NUM_CTX",
-                  "line": 1590,
+                  "line": 1595,
                   "name": "MaxNumCtxRefusalError",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1608,
+                  "line": 1613,
                   "name": "DEFAULT_WRITER_MODEL_PIN",
                   "passed": true,
                   "target": {
@@ -10515,7 +10529,7 @@
                   }
                 },
                 {
-                  "line": 1615,
+                  "line": 1620,
                   "name": "mkdir",
                   "target": null
                 },
@@ -10561,14 +10575,14 @@
                   "via": "_resolve_stage5_worlds_and_seed_bank"
                 },
                 {
-                  "line": 1696,
+                  "line": 1701,
                   "name": "generate_stage5_shape_plan",
                   "target": {
                     "file": "src/udlab_generator/shape_templates.py"
                   }
                 },
                 {
-                  "line": 1699,
+                  "line": 1704,
                   "name": "SHAPE_PLAN_BLOCK_SIZE",
                   "passed": true,
                   "target": {
@@ -10576,33 +10590,33 @@
                   }
                 },
                 {
-                  "line": 1958,
+                  "line": 1963,
                   "name": "load_writer_prompt_template",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1998,
+                  "line": 2003,
                   "name": "OllamaWriter",
                   "target": {
                     "file": "src/udlab_generator/render.py"
                   }
                 },
                 {
-                  "line": 1013,
+                  "line": 1018,
                   "name": "with_name",
                   "target": null,
                   "via": "_atomic_write_json"
                 },
                 {
-                  "line": 924,
+                  "line": 929,
                   "name": "is_dir",
                   "target": null,
                   "via": "_fsync_directory_if_supported"
                 },
                 {
-                  "line": 2138,
+                  "line": 2143,
                   "name": "MockWriter",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10617,7 +10631,7 @@
                   "via": "_build_default_mock_rewrite_client"
                 },
                 {
-                  "line": 1136,
+                  "line": 1141,
                   "name": "PINNED_WRITER_MODEL_TAG",
                   "passed": true,
                   "target": {
@@ -10626,7 +10640,7 @@
                   "via": "_normalize_own_model_tags"
                 },
                 {
-                  "line": 1173,
+                  "line": 1178,
                   "name": "require_loopback_ollama_url",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10634,7 +10648,7 @@
                   "via": "check_endpoints_partial_offload"
                 },
                 {
-                  "line": 2053,
+                  "line": 2058,
                   "name": "DEFAULT_OLLAMA_BASE_URL",
                   "passed": true,
                   "target": {
@@ -10643,19 +10657,19 @@
                   "via": "_check_partial_offload_or_stop"
                 },
                 {
-                  "line": 894,
+                  "line": 899,
                   "name": "is_file",
                   "target": null,
                   "via": "_read_sealed_b_prose_for_rendering"
                 },
                 {
-                  "line": 897,
+                  "line": 902,
                   "name": "read_text",
                   "target": null,
                   "via": "_read_sealed_b_prose_for_rendering"
                 },
                 {
-                  "line": 916,
+                  "line": 921,
                   "name": "splice_goal_tokens",
                   "target": {
                     "file": "src/udlab_generator/render.py"
@@ -10842,7 +10856,7 @@
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 12,
+      "testedBy": 13,
       "unresolvedSites": 0
     },
     {
@@ -10903,7 +10917,7 @@
           "path": "tests/fixtures/stage5/stage5_rewrite_fixtures.json"
         },
         {
-          "hash": "bd4f2ba5aad1047505786240bab7d21b4b72342815eb440bef2526f90512e0e0",
+          "hash": "6c953d34fdfce895a796d92d5dfbb7fa0e599b324e8ee21f252fbea10a59ac92",
           "path": "tests/fixtures/stage5/stage5_run_record_mock.json"
         },
         {
@@ -11469,6 +11483,22 @@
           "path": "tests/test_stage5_templates.py",
           "pytestStyle": true,
           "testFramework": "pytest"
+        },
+        {
+          "exports": [
+            "test_cli_stage5_dry_exits_1_when_max_num_ctx_exceeds_vram_ceiling",
+            "test_run_stage5_dry_allows_max_num_ctx_at_ceiling",
+            "test_run_stage5_dry_refuses_max_num_ctx_above_vram_ceiling"
+          ],
+          "hash": "60ca42815bb3036bf60becffc512244d5806c14e4fb70c3108531efef96bb764",
+          "importsFiles": [
+            "src/udlab_generator/cli.py",
+            "src/udlab_generator/render.py",
+            "src/udlab_generator/stage5_pipeline.py"
+          ],
+          "path": "tests/test_wave_g24_stage5_dry_cap.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
         }
       ],
       "globs": [
@@ -11672,7 +11702,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 14
+          "files": 15
         }
       ],
       "readers": [],
@@ -11742,7 +11772,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 14,
+          "files": 15,
           "job": "test",
           "runner": "pytest",
           "step": "Run pytest with coverage (full suite)"
@@ -12300,8 +12330,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "347c2b26e158c82d8218363cd15f5075faa345ff",
-    "tracked": 96
+    "commit": "051bec29d6afbbbb3c93939f5563ab5103cb79ed",
+    "tracked": 97
   },
   "landings": [
     {
@@ -12845,6 +12875,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 31,
+  "testFiles": 32,
   "unassigned": []
 }
