@@ -52,6 +52,9 @@ from udlab_generator.world import (
 BASE_COMMIT_SHA = "50441f46159d073eae0ea3d99c36903514b4bddf"
 STAGE5_SELF_TEST_BASE_SEED = 2026110202
 STAGE5_SELF_TEST_PLAN_SEED = 2026110299
+STAGE5_SELF_TEST_SCENARIO_COUNT = 270
+STAGE5_SELF_TEST_SHARD_COUNT = 9
+STAGE5_SELF_TEST_SHARD_SIZE = STAGE5_SELF_TEST_SCENARIO_COUNT // STAGE5_SELF_TEST_SHARD_COUNT
 FIXTURE_PATH = (
     Path(__file__).resolve().parent
     / "fixtures"
@@ -118,40 +121,62 @@ def _make_custom_archival_world(events: tuple[Event, ...]) -> World:
     )
 
 
-def test_gate0_template_self_test_270_generated_scenarios() -> None:
-    """Card U2 Item 2 & 6 (Gate 0): 270 generated scenarios x 2 renderings = 540 scenes, 100% pass across all shapes, all-at-once swap, and control arm."""
-    configs = make_balanced_configs(270, base_seed=STAGE5_SELF_TEST_BASE_SEED)
+def test_gate0_template_self_test_270_scenarios_coverage_matrix() -> None:
+    """Verify the 9 Gate 0 shards partition all 270 scenarios and cover every event kind, variant, and template form."""
+    assert STAGE5_SELF_TEST_SHARD_COUNT * STAGE5_SELF_TEST_SHARD_SIZE == STAGE5_SELF_TEST_SCENARIO_COUNT
+    configs = make_balanced_configs(STAGE5_SELF_TEST_SCENARIO_COUNT, base_seed=STAGE5_SELF_TEST_BASE_SEED)
     worlds = [generate_world(cfg) for cfg in configs]
-    assert len(worlds) == 270
+    assert len(worlds) == STAGE5_SELF_TEST_SCENARIO_COUNT
+
+    seen_kinds: set[str] = set()
+    seen_variants: set[str] = set()
+    seen_forms: set[str] = set()
+    for w in worlds:
+        for ev in w.events:
+            seen_kinds.add(ev.kind)
+            seen_variants.add(event_shape_plan_variant(ev, w))
+            seen_forms.update(applicable_forms_for_event(ev, w))
+
+    for req_kind in ("enter", "leave", "move", "see", "say", "message"):
+        assert req_kind in seen_kinds, f"Missing event kind {req_kind}"
+    for req_variant in ("move_station_change", "move_normal", "see_unoccluded", "see_occluded", "say"):
+        assert req_variant in seen_variants, f"Missing event variant {req_variant}"
+    for form_id in ALL_TEMPLATE_FORMS:
+        assert form_id in seen_forms, f"Shape {form_id} had 0 applicable events across 270 scenarios"
+
+
+@pytest.mark.parametrize(
+    "shard_idx",
+    range(STAGE5_SELF_TEST_SHARD_COUNT),
+    ids=[f"shard_{i}" for i in range(STAGE5_SELF_TEST_SHARD_COUNT)],
+)
+def test_gate0_template_self_test_270_generated_scenarios(shard_idx: int) -> None:
+    """Card U2 Item 2 & 6 (Gate 0): 270 generated scenarios x 2 renderings = 540 scenes, sharded across 9 xdist items."""
+    configs = make_balanced_configs(STAGE5_SELF_TEST_SCENARIO_COUNT, base_seed=STAGE5_SELF_TEST_BASE_SEED)
+    start = shard_idx * STAGE5_SELF_TEST_SHARD_SIZE
+    end = start + STAGE5_SELF_TEST_SHARD_SIZE
+    worlds = [generate_world(cfg) for cfg in configs[start:end]]
+    assert len(worlds) == STAGE5_SELF_TEST_SHARD_SIZE
 
     report = run_template_self_test(worlds, plan_seed=STAGE5_SELF_TEST_PLAN_SEED)
-    assert report["scenarios"] == 270
-    assert report["renderings"] == 540
-    assert report["failures"] == [], f"Template self-test failures: {report['failures'][:5]}"
+    expected_renderings = STAGE5_SELF_TEST_SHARD_SIZE * 2
+    assert report["scenarios"] == STAGE5_SELF_TEST_SHARD_SIZE
+    assert report["renderings"] == expected_renderings
+    assert report["failures"] == [], f"Template self-test failures (shard {shard_idx}): {report['failures'][:5]}"
     assert report["all_passed"] is True
 
-    # Every event kind and generated variant appears across the 270 scenarios
-    by_kind = report["events_by_kind_per_scenario"]
-    by_variant = report["events_by_variant_per_scenario"]
-    assert isinstance(by_kind, dict) and isinstance(by_variant, dict)
-    for req_kind in ("enter", "leave", "move", "see", "say", "message"):
-        assert by_kind.get(req_kind, 0) > 0, f"Missing event kind {req_kind}"
-    for req_variant in ("move_station_change", "move_normal", "see_unoccluded", "see_occluded", "say"):
-        assert by_variant.get(req_variant, 0) > 0, f"Missing event variant {req_variant}"
-
-    # 100% pass on every applicable template shape
+    # 100% pass on every applicable template shape attempted in this shard
     per_shape = report["per_shape"]
     assert isinstance(per_shape, dict)
     for form_id in ALL_TEMPLATE_FORMS:
         entry = per_shape[form_id]
-        assert entry["attempted"] > 0, f"Shape {form_id} had 0 attempts"
-        assert entry["passed"] == entry["attempted"], f"Shape {form_id} failed: {entry}"
+        assert entry["passed"] == entry["attempted"], f"Shape {form_id} failed in shard {shard_idx}: {entry}"
 
-    # All-at-once move+see+say swap and Option 3 control arm both pass 540/540 (100%)
-    assert report["all_at_once_attempted"] == 540
-    assert report["all_at_once_passed"] == 540
-    assert report["control_arm_attempted"] == 540
-    assert report["control_arm_passed"] == 540
+    # All-at-once move+see+say swap and Option 3 control arm both pass 100% for every rendering in this shard
+    assert report["all_at_once_attempted"] == expected_renderings
+    assert report["all_at_once_passed"] == expected_renderings
+    assert report["control_arm_attempted"] == expected_renderings
+    assert report["control_arm_passed"] == expected_renderings
 
 
 def test_template_self_test_occluded_move_variants_and_reused_forms() -> None:

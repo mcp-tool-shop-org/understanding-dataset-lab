@@ -1,9 +1,9 @@
 """Shared pytest configuration: the `slow` marker.
 
-Each test listed here runs the full mock Stage 5 pipeline (or the registered Gate 0 self-test) through the real
-prose checker, and takes 44 s to 11 min on one core. Their time goes to the checker itself, not to sleeps or
-waits, so mocking would stop them testing what they test. CI runs `-m "not slow"` on pull requests and the full
-suite on every push to main and on manual dispatch.
+Each test listed here runs the full mock Stage 5 pipeline (or a shard of the registered Gate 0 self-test) through
+the real prose checker. Their time goes to the checker itself, not to sleeps or waits, so mocking would stop them
+testing what they test. CI runs the full suite on pull requests, pushes to main, and manual dispatch; developers
+can still opt into `-m "not slow"` locally for quick iterations.
 """
 
 from __future__ import annotations
@@ -12,8 +12,11 @@ import pytest
 
 SLOW_TESTS: frozenset[str] = frozenset(
     {
-        # The registered Gate 0 self-test: 270 scenarios x 2 renderings.
-        "tests/test_stage5_templates.py::test_gate0_template_self_test_270_generated_scenarios",
+        # The registered Gate 0 self-test: 270 scenarios x 2 renderings, sharded across 9 xdist items.
+        *(
+            f"tests/test_stage5_templates.py::test_gate0_template_self_test_270_generated_scenarios[shard_{i}]"
+            for i in range(9)
+        ),
         # Full mock Stage 5 runs over a seed bank.
         "tests/test_stage5_pipeline.py::test_1_full_mock_run_schema_and_summary",
         "tests/test_stage5_pipeline.py::test_2_s_ge_b_stop_and_resume",

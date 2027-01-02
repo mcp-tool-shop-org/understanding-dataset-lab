@@ -13,7 +13,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "f54b0837c49b89254ada18fae27625aaab17a195d79b7f6ba178af5462d11234",
+          "hash": "9f69100a0a059d9388e3f6ec00f5960720c0f5d9be7f66b63f2e1757b164fa8d",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -10862,7 +10862,7 @@
             "pytest_collection_modifyitems",
             "pytest_configure"
           ],
-          "hash": "b19a5f12aa36e0af8c1403526a4e26c24b15f1a09f506309c5c94f9627666f28",
+          "hash": "a07c02838ccf3fd1c9dccb1d2b4dfa5f4516bf10a6bf4eb5620018ad0b8d0a15",
           "path": "tests/conftest.py",
           "testFramework": "pytest"
         },
@@ -11207,6 +11207,8 @@
         },
         {
           "exports": [
+            "test_ci_workflow_pins_pip_audit_and_enforces_full_pr_coverage",
+            "test_conftest_slow_tests_registers_all_gate0_shards",
             "test_udl02_default_dry_and_dry_run_write_zero_files_and_create_no_writer",
             "test_udl02_stage5_dry_run_alias_and_incompatible_flag_rejections",
             "test_udl02_write_flag_deprecated_and_hidden_from_help",
@@ -11222,7 +11224,7 @@
             "test_udl08_verify_written_dataset_fails_closed_on_corrupt_responses_and_missing_call_id",
             "test_udl21_verify_sh_includes_ci_parity_checks"
           ],
-          "hash": "d3e352a4d083aa338cfb49fa463ddf1b10b3d9c110f37f36d916193544321f35",
+          "hash": "c09002bc733c2a4a2ce3d14fc034b000554be41b0bf2648da87e2684ef51b260",
           "importsFiles": [
             "src/udlab_generator/__init__.py",
             "src/udlab_generator/cli.py",
@@ -11439,6 +11441,7 @@
             "test_edge_8_seam_flag_pronoun_participial_and_plain_openings",
             "test_edge_9_determinism_byte_identical_outputs",
             "test_gate0_template_self_test_270_generated_scenarios",
+            "test_gate0_template_self_test_270_scenarios_coverage_matrix",
             "test_plan_1_several_blocks_balance_and_no_triples",
             "test_plan_2_rotation_across_three_blocks_k3",
             "test_plan_3_tail_and_short_streams_7_and_47",
@@ -11454,7 +11457,7 @@
             "test_rollback_5_b_failed_scene_removes_fault_passes_and_new_rule_id_rolls_back",
             "test_template_self_test_occluded_move_variants_and_reused_forms"
           ],
-          "hash": "9bb3d66a8ad67acd148c78db9567da193d9202005470ca1127f24e0e8290a156",
+          "hash": "dab894dde9ac9246ac8f863b692b7d77d39d2d1d93d99b436ea80c3ca2c56d0f",
           "importsFiles": [
             "src/udlab_generator/render.py",
             "src/udlab_generator/shape_templates.py",
@@ -11569,7 +11572,7 @@
           "programs": [
             "uv"
           ],
-          "step": "Run pytest with coverage (fast set on pull requests, full suite on main and dispatch)"
+          "step": "Run pytest with coverage (full suite)"
         }
       ],
       "elsewhere": [],
@@ -11742,7 +11745,7 @@
           "files": 14,
           "job": "test",
           "runner": "pytest",
-          "step": "Run pytest with coverage (fast set on pull requests, full suite on main and dispatch)"
+          "step": "Run pytest with coverage (full suite)"
         }
       ],
       "triggers": [
@@ -12297,7 +12300,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "d280df1e468e53e97a981b683a5ab1fdcdc97201",
+    "commit": "347c2b26e158c82d8218363cd15f5075faa345ff",
     "tracked": 96
   },
   "landings": [
