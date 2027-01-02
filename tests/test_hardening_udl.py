@@ -710,3 +710,27 @@ def test_udl21_verify_sh_includes_ci_parity_checks() -> None:
     assert "npx --yes @dogfood-lab/atlas@1.28.0 check" in text
     assert "npm audit --audit-level=high" in text
     assert "uv run pytest" in text
+
+
+def test_ci_workflow_pins_pip_audit_and_enforces_full_pr_coverage() -> None:
+    ci_yml = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci.yml"
+    text = ci_yml.read_text(encoding="utf-8")
+    # 06ee87c6: pip-audit and uv must both be pinned in CI.
+    assert "uvx pip-audit==" in text
+    assert "uvx pip-audit " not in text
+    assert 'version: "0.13.5"' in text
+    # 2aae7198 & 3ce50fd5: PR CI runs the full suite at 90% coverage without the 87% floor,
+    # without `-m "not slow"`, without a 90-minute timeout, and uploads Codecov on same-repo PRs.
+    assert "--cov-fail-under=90" in text
+    assert "--cov-fail-under=87" not in text
+    assert '-m "not slow"' not in text
+    assert "timeout-minutes: 45" in text
+    assert "|| 90" not in text
+    assert "github.event.pull_request.head.repo.full_name == github.repository" in text
+
+
+def test_conftest_slow_tests_registers_all_gate0_shards() -> None:
+    conftest_py = Path(__file__).resolve().parents[1] / "tests" / "conftest.py"
+    text = conftest_py.read_text(encoding="utf-8")
+    assert "test_gate0_template_self_test_270_generated_scenarios[shard_{i}]" in text
+    assert "for i in range(9)" in text

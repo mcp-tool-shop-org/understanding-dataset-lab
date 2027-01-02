@@ -55,7 +55,7 @@ jobs:
           uv export --frozen --no-emit-project --no-hashes -o /tmp/req.txt
           for attempt in 1 2 3; do
             set +e
-            output="$(uvx pip-audit -s osv --no-deps -r /tmp/req.txt 2>&1)"
+            output="$(uvx pip-audit==2.10.1 -s osv --no-deps -r /tmp/req.txt 2>&1)"
             status=$?
             set -e
             printf '%s\n' "$output"
@@ -114,12 +114,12 @@ jobs:
         run: npm run build
 
   # Python 3.15, the only supported version (requires-python >=3.15): full git history so commit-range guard tests
-  # run rather than silently skipping, plus coverage with its floor. Codecov OIDC runs in an isolated downstream job.
+  # run rather than silently skipping, plus full-suite coverage with its 90% floor on PRs, main, and dispatch.
+  # Codecov OIDC runs in an isolated downstream job.
   test:
     runs-on: ubuntu-latest
-    # 45 min for pull requests (the fast set, the required check). The full suite (push to main, dispatch) gets
-    # 90: measured 2026-11-04, it does not finish in 45 min on a private 2-core runner (public runners have 4).
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }}
+    # Gate 0 is sharded across 9 pytest-xdist items so the full suite finishes well inside 45 min on 4-core runners.
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -137,22 +137,15 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
-      # Pull requests run the fast set (the tests marked slow in tests/conftest.py are left out), with its own
-      # floor at its measurement: fast set 87.37%, floor 87. Pushes to main and manual dispatch run the full suite,
-      # including the registered Gate 0 self-test and the Stage 5 pipeline tests: full suite 90.75%, floor 90.
-      - name: Run pytest with coverage (fast set on pull requests, full suite on main and dispatch)
-        env:
-          EVENT_NAME: ${{ github.event_name }}
+      # Pull requests, pushes to main, and manual dispatch all run the full suite (including the sharded Gate 0
+      # self-test and the Stage 5 pipeline tests) with the 90% coverage floor.
+      - name: Run pytest with coverage (full suite)
         run: |
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            uv run pytest -W error -n auto -v -rfEs --durations=30 -m "not slow" --cov=udlab_generator --cov-report=term-missing --cov-fail-under=87
-          else
-            uv run pytest -W error -n auto -v -rfEs --durations=30 --cov=udlab_generator --cov-report=term-missing --cov-report=xml --cov-fail-under=90
-          fi
+          uv run pytest -W error -n auto -v -rfEs --durations=30 --cov=udlab_generator --cov-report=term-missing --cov-report=xml --cov-fail-under=90
 
-      # Only the full suite uploads coverage, so the 90% Codecov targets are never measured against the fast set.
+      # Upload full-suite coverage for pushes, dispatch, and same-repo pull requests (skip fork PRs where OIDC is restricted).
       - name: Save coverage for Codecov
-        if: github.event_name != 'pull_request'
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: codecov-coverage
@@ -164,7 +157,7 @@ jobs:
   # Isolated Codecov upload job so OIDC id-token: write never exists alongside uv sync or pytest.
   codecov:
     needs: test
-    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.test.result == 'success' }}
+    if: ${{ !cancelled() && needs.test.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
