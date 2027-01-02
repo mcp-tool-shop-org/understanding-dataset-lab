@@ -68,12 +68,35 @@ def test_stage5_sealed_b_prose_index_single_pass_load(tmp_path: Path) -> None:
         {"scenario_id": "s1", "rendering_index": 0, "retry_form": "stage5_rewrite", "response_text": "ignore rw"},
         {"scenario_id": "s2", "rendering_index": 1, "retry_form": "off", "response_text": "second rendering"},
     ]
-    sealed_path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    sealed_path.write_text(
+        "\n".join(
+            [
+                "",
+                "123",
+                json.dumps(
+                    {
+                        "scenario_id": "s3",
+                        "rendering_index": 0,
+                        "retry_form": "off",
+                        "response_text": "",
+                    }
+                ),
+                *(json.dumps(r) for r in rows),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
 
+    assert _load_sealed_b_prose_index(tmp_path / "missing.jsonl") == {}
     idx = _load_sealed_b_prose_index(sealed_path)
     assert idx == {("s1", 0): "latest B", ("s2", 1): "second rendering"}
     assert (
         _read_sealed_b_prose_for_rendering(sealed_path, "s1", 0, preloaded_index=idx)
+        == "latest B"
+    )
+    assert (
+        _read_sealed_b_prose_for_rendering(sealed_path, "s1", 0, preloaded_index=None)
         == "latest B"
     )
     assert (

@@ -116,12 +116,12 @@
           "fuzz"
         ]
       },
-      "cohesion": 0.587686,
+      "cohesion": 0.634923,
       "cohesionDropped": false,
       "confidence": "full",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 50,
+      "qualifyingSourceCommits": 51,
       "rebaseline": null
     },
     {
@@ -139,7 +139,7 @@
       "confidence": "full",
       "highWater": null,
       "name": "tests",
-      "qualifyingSourceCommits": 53,
+      "qualifyingSourceCommits": 54,
       "rebaseline": null
     }
   ],
@@ -267,8 +267,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 12,
-        "lines": 290,
+        "commits": 13,
+        "lines": 301,
         "path": "atlas/README.md"
       },
       {
@@ -277,18 +277,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 12,
-        "lines": 1084,
+        "commits": 13,
+        "lines": 1109,
         "path": "atlas/page.json"
       },
       {
-        "commits": 12,
-        "lines": 2447,
+        "commits": 13,
+        "lines": 2560,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 12,
-        "lines": 19444,
+        "commits": 13,
+        "lines": 21317,
         "path": "atlas/structure.json"
       },
       {
@@ -452,8 +452,8 @@
         "path": "src/udlab_generator/py.typed"
       },
       {
-        "commits": 41,
-        "lines": 16677,
+        "commits": 42,
+        "lines": 16884,
         "path": "src/udlab_generator/render.py"
       },
       {
@@ -467,8 +467,8 @@
         "path": "src/udlab_generator/scanner.py"
       },
       {
-        "commits": 22,
-        "lines": 1883,
+        "commits": 23,
+        "lines": 1923,
         "path": "src/udlab_generator/sealing.py"
       },
       {
@@ -477,8 +477,8 @@
         "path": "src/udlab_generator/shape_templates.py"
       },
       {
-        "commits": 6,
-        "lines": 4292,
+        "commits": 7,
+        "lines": 4349,
         "path": "src/udlab_generator/stage5_pipeline.py"
       },
       {
@@ -652,6 +652,11 @@
         "path": "tests/test_wave_g34_colab_and_quickstart.py"
       },
       {
+        "commits": 1,
+        "lines": 96,
+        "path": "tests/test_wave_g38_perf.py"
+      },
+      {
         "commits": 3,
         "lines": 191,
         "path": "uv.lock"
@@ -667,9 +672,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2027-01-02T16:05:47.789Z",
+  "generatedAt": "2027-01-02T16:50:14.391Z",
   "generatedFrom": {
-    "commit": "99b40d4041c24213decab8b5a520f75a38912712"
+    "commit": "0440599cbcca6bdd0b612a8e6b27f795bc1e2ea2"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -683,43 +688,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
@@ -732,16 +737,16 @@
     {
       "a": "src/udlab_generator/__init__.py",
       "b": "src/udlab_generator/render.py",
-      "either": 41,
+      "either": 42,
       "shared": 27,
-      "strength": 0.658537
+      "strength": 0.642857
     },
     {
       "a": "src/udlab_generator/__init__.py",
       "b": "src/udlab_generator/sealing.py",
-      "either": 32,
+      "either": 33,
       "shared": 17,
-      "strength": 0.53125
+      "strength": 0.515152
     },
     {
       "a": "src/udlab_generator/__init__.py",
@@ -753,9 +758,9 @@
     {
       "a": "src/udlab_generator/cli.py",
       "b": "src/udlab_generator/sealing.py",
-      "either": 28,
+      "either": 29,
       "shared": 15,
-      "strength": 0.535714
+      "strength": 0.517241
     },
     {
       "a": "src/udlab_generator/keys.py",
@@ -766,24 +771,31 @@
     },
     {
       "a": "src/udlab_generator/render.py",
-      "b": "tests/test_generator.py",
+      "b": "src/udlab_generator/sealing.py",
       "either": 42,
+      "shared": 21,
+      "strength": 0.5
+    },
+    {
+      "a": "src/udlab_generator/render.py",
+      "b": "tests/test_generator.py",
+      "either": 43,
       "shared": 32,
-      "strength": 0.761905
+      "strength": 0.744186
     },
     {
       "a": "src/udlab_generator/stage5_pipeline.py",
       "b": "tests/fixtures/stage5/stage5_run_record_mock.json",
-      "either": 9,
+      "either": 10,
       "shared": 5,
-      "strength": 0.555556
+      "strength": 0.5
     },
     {
       "a": "src/udlab_generator/stage5_pipeline.py",
       "b": "tests/test_stage5_pipeline.py",
-      "either": 7,
+      "either": 8,
       "shared": 5,
-      "strength": 0.714286
+      "strength": 0.625
     },
     {
       "a": "tests/fixtures/stage5/stage5_run_record_mock.json",
@@ -803,16 +815,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2027-01-02T10:19:33-05:00",
+    "headDate": "2027-01-02T11:16:37-05:00",
     "inScopeFiles": 104,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 64,
+    "qualifyingCommits": 65,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-06T15:19:33.000Z",
+    "since": "2026-07-06T16:16:37.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

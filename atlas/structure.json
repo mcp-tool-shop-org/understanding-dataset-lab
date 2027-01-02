@@ -10952,7 +10952,7 @@
           "path": "tests/fixtures/stage5/stage5_rewrite_fixtures.json"
         },
         {
-          "hash": "696962afb18f87be1bb9cacc26d832da660666ed3be9be1ff090753230a804e1",
+          "hash": "1f5de5bae1119142ce58f7b762871e9bb53a29fb58140246c98683acff20b2be",
           "path": "tests/fixtures/stage5/stage5_run_record_mock.json"
         },
         {
@@ -11557,11 +11557,12 @@
             "test_stage5_sealed_b_prose_index_single_pass_load",
             "test_write_and_verify_sealed_dataset_clean_and_external_verify"
           ],
-          "hash": "bcd29e6f2a09f2395e0d26124da9f2a003518f7c8d24edde50a710ee2e06341c",
+          "hash": "192fd010402585ecd49916c3cf9a5ccd81551fb9a6f1af248c2d459c14e5aabf",
           "importsFiles": [
             "src/udlab_generator/render.py",
             "src/udlab_generator/sealing.py",
-            "src/udlab_generator/stage5_pipeline.py"
+            "src/udlab_generator/stage5_pipeline.py",
+            "src/udlab_generator/world.py"
           ],
           "path": "tests/test_wave_g38_perf.py",
           "pytestStyle": true
@@ -11578,14 +11579,7 @@
         "pytest"
       ],
       "testedBy": 0,
-      "unresolvedNamed": [
-        {
-          "path": "tests/test_wave_g38_perf.py",
-          "specifier": "udlab_generator.worlds",
-          "why": "unplaced"
-        }
-      ],
-      "unresolvedSites": 1
+      "unresolvedSites": 0
     }
   ],
   "doors": [
@@ -12403,7 +12397,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "99b40d4041c24213decab8b5a520f75a38912712",
+    "commit": "0440599cbcca6bdd0b612a8e6b27f795bc1e2ea2",
     "tracked": 99
   },
   "landings": [

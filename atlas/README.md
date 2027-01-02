@@ -1,6 +1,6 @@
 # understanding-dataset-lab: how it works
 
-Mapped at 2027-01-02 from commit 99b40d4 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 0440599 by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,9 +8,9 @@ understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts t
 
 8 parts, mostly Python (32 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.
 
-## What changed since 2027-01-02 (aacbef3)
+## What changed since 2027-01-02 (99b40d4)
 
-Nothing structural changed since 2027-01-02; 1 file added and 3 changed content.
+Nothing structural changed since 2027-01-02; 2 files changed content.
 
 ## What comes in
 
@@ -48,8 +48,8 @@ ci writes nothing this map can see.
 
 ## What tends to change together
 
-- **src/udlab_generator/render.py** and **tests/test_generator.py** changed together in 32 of 42 commits, and the tests part imports the src part.
-- **src/udlab_generator/__init__.py** and **src/udlab_generator/render.py** changed together in 27 of 41 commits, inside the src part.
+- **src/udlab_generator/render.py** and **tests/test_generator.py** changed together in 32 of 43 commits, and the tests part imports the src part.
+- **src/udlab_generator/__init__.py** and **src/udlab_generator/render.py** changed together in 27 of 42 commits, inside the src part.
 - **src/udlab_generator/keys.py** and **src/udlab_generator/world.py** changed together in 6 of 10 commits, inside the src part.
 - **src/udlab_generator/__init__.py** and **src/udlab_generator/cli.py** changed together in 18 of 32 commits, inside the src part.
 - **src/udlab_generator/__init__.py** and **tests/test_generator.py** changed together in 22 of 40 commits, and the tests part imports the src part.
@@ -92,7 +92,6 @@ Beside the path, src/udlab_generator/cli.py also calls src/udlab_generator/stage
 
 ## What this map cannot see
 
-- 1 import could not be resolved: `tests/test_wave_g38_perf.py` imports `udlab_generator.worlds`, which is no module on its import path and no declared dependency.
 - 7 reads use paths built at run time and are not named here.
 - 26 writes and 60 reads go to a path their caller passes, not to this repository.
 - 5 reads go to the directory the command is run in, not to this repository.
