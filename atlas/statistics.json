@@ -85,7 +85,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "scripts",
-      "qualifyingSourceCommits": 2,
+      "qualifyingSourceCommits": 3,
       "rebaseline": null
     },
     {
@@ -101,7 +101,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "site",
-      "qualifyingSourceCommits": 1,
+      "qualifyingSourceCommits": 2,
       "rebaseline": null
     },
     {
@@ -139,7 +139,7 @@
       "confidence": "full",
       "highWater": null,
       "name": "tests",
-      "qualifyingSourceCommits": 52,
+      "qualifyingSourceCommits": 53,
       "rebaseline": null
     }
   ],
@@ -212,43 +212,43 @@
         "path": "LICENSE"
       },
       {
-        "commits": 1,
-        "lines": 110,
+        "commits": 2,
+        "lines": 112,
         "path": "README.es.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.fr.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.hi.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.it.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.ja.md"
       },
       {
-        "commits": 6,
-        "lines": 139,
+        "commits": 7,
+        "lines": 141,
         "path": "README.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.pt-BR.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.zh.md"
       },
       {
@@ -267,8 +267,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 11,
-        "lines": 282,
+        "commits": 12,
+        "lines": 290,
         "path": "atlas/README.md"
       },
       {
@@ -277,18 +277,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 11,
-        "lines": 1062,
+        "commits": 12,
+        "lines": 1084,
         "path": "atlas/page.json"
       },
       {
-        "commits": 11,
-        "lines": 2360,
+        "commits": 12,
+        "lines": 2447,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 11,
-        "lines": 19388,
+        "commits": 12,
+        "lines": 19444,
         "path": "atlas/structure.json"
       },
       {
@@ -317,13 +317,13 @@
         "path": "scripts/colab/README.md"
       },
       {
-        "commits": 4,
-        "lines": 1245,
+        "commits": 5,
+        "lines": 1255,
         "path": "scripts/colab/launch.sh"
       },
       {
-        "commits": 3,
-        "lines": 2393,
+        "commits": 4,
+        "lines": 2395,
         "path": "scripts/colab/vm_udlab.py"
       },
       {
@@ -357,8 +357,8 @@
         "path": "site/src/content.config.ts"
       },
       {
-        "commits": 2,
-        "lines": 70,
+        "commits": 3,
+        "lines": 74,
         "path": "site/src/content/docs/handbook/getting-started.md"
       },
       {
@@ -392,8 +392,8 @@
         "path": "site/src/pages/index.astro"
       },
       {
-        "commits": 2,
-        "lines": 96,
+        "commits": 3,
+        "lines": 100,
         "path": "site/src/site-config.ts"
       },
       {
@@ -647,6 +647,11 @@
         "path": "tests/test_wave_g24_stage5_dry_cap.py"
       },
       {
+        "commits": 1,
+        "lines": 69,
+        "path": "tests/test_wave_g34_colab_and_quickstart.py"
+      },
+      {
         "commits": 3,
         "lines": 191,
         "path": "uv.lock"
@@ -662,9 +667,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2027-01-02T14:49:13.489Z",
+  "generatedAt": "2027-01-02T16:05:47.789Z",
   "generatedFrom": {
-    "commit": "aacbef3e67332551c46acb027538d0b544f0c3cf"
+    "commit": "99b40d4041c24213decab8b5a520f75a38912712"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -678,43 +683,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
@@ -789,7 +794,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 25.75,
+    "appliedChangesetLimit": 26,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -798,16 +803,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2027-01-02T09:34:35-05:00",
-    "inScopeFiles": 103,
+    "headDate": "2027-01-02T10:19:33-05:00",
+    "inScopeFiles": 104,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 63,
+    "qualifyingCommits": 64,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-06T14:34:35.000Z",
+    "since": "2026-07-06T15:19:33.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

@@ -887,6 +887,32 @@ def _assemble_final_events_for_rendering(
     return events_out
 
 
+def _load_sealed_b_prose_index(
+    sealed_responses_path: Path,
+) -> dict[tuple[str, int], str]:
+    """Read `responses.sealed.jsonl` once and index the latest non-Stage5 B response per `(scenario_id, rendering_index)`."""
+    index: dict[tuple[str, int], str] = {}
+    if not sealed_responses_path.is_file():
+        return index
+    with sealed_responses_path.open("r", encoding="utf-8") as fh:
+        for raw_line in fh:
+            if not raw_line.strip():
+                continue
+            obj = json.loads(raw_line)
+            if not isinstance(obj, dict):
+                continue
+            retry_form = str(obj.get("retry_form") or "")
+            if retry_form in ("stage5_s", "stage5_rung", "stage5_rewrite"):
+                continue
+            sid = str(obj.get("scenario_id") or "")
+            r_idx = int(obj.get("rendering_index", 0))
+            resp_text = str(obj.get("response_text") or "")
+            if not resp_text:
+                continue
+            index[(sid, r_idx)] = resp_text
+    return index
+
+
 def _read_sealed_b_prose_for_rendering(
     sealed_responses_path: Path,
     scenario_id: str,
@@ -894,28 +920,15 @@ def _read_sealed_b_prose_for_rendering(
     *,
     goal_mode: str = DEFAULT_GOAL_MODE,
     world: World | None = None,
+    preloaded_index: Mapping[tuple[str, int], str] | None = None,
 ) -> str | None:
     """Read the latest sealed B response for a single non-over-cap `(scenario_id, rendering_index)` from `responses.sealed.jsonl`."""
-    if not sealed_responses_path.is_file():
-        return None
-    found_text: str | None = None
-    for raw_line in sealed_responses_path.read_text(encoding="utf-8").splitlines():
-        if not raw_line.strip():
-            continue
-        obj = json.loads(raw_line)
-        if not isinstance(obj, dict):
-            continue
-        retry_form = str(obj.get("retry_form") or "")
-        if retry_form in ("stage5_s", "stage5_rung", "stage5_rewrite"):
-            continue
-        sid = str(obj.get("scenario_id") or "")
-        r_idx = int(obj.get("rendering_index", 0))
-        if sid != scenario_id or r_idx != int(rendering_index):
-            continue
-        resp_text = str(obj.get("response_text") or "")
-        if not resp_text:
-            continue
-        found_text = resp_text
+    if preloaded_index is not None:
+        found_text: str | None = preloaded_index.get((scenario_id, int(rendering_index)))
+    else:
+        found_text = _load_sealed_b_prose_index(sealed_responses_path).get(
+            (scenario_id, int(rendering_index))
+        )
     if found_text is not None and goal_mode == "splice" and world is not None:
         try:
             found_text = splice_goal_tokens(found_text, world).expanded_prose
@@ -2185,6 +2198,7 @@ def run_stage5_pipeline(
             step_timings_block["b"]["start"] = _read_utc()
             b_mono_start = _read_mono()
         try:
+            sealed_b_index: dict[tuple[str, int], str] | None = None
             for sid, r_idx in ordered_rendering_keys:
                 w = worlds_by_sid[sid]
                 scen_plan_by_idx = scen_plan_dict_by_sid[sid]
@@ -2195,12 +2209,15 @@ def run_stage5_pipeline(
                     renderings_records.append(prev_r)
                     # Addendum 2 Item 5: Over-cap renderings make 0 writer calls and 0 sealed-store reads on resume
                     if not prev_r.get("ctx_over_cap"):
+                        if sealed_b_index is None:
+                            sealed_b_index = _load_sealed_b_prose_index(sealed_responses_path)
                         restored_prose = _read_sealed_b_prose_for_rendering(
                             sealed_responses_path,
                             sid,
                             r_idx,
                             goal_mode=resolved_goal_mode,
                             world=w,
+                            preloaded_index=sealed_b_index,
                         )
                         if restored_prose is not None:
                             b_prose_by_key[r_key] = restored_prose
