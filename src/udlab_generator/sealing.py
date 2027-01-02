@@ -173,6 +173,8 @@ def check_not_in_key_order(
     sealed_rows: Sequence[dict[str, Any]],
     part_doc: dict[str, Any],
     private_seed_hex: str | None = None,
+    *,
+    _skip_contamination: bool = False,
 ) -> None:
     """Fail if public items leak keys/seeds or are ordered in deterministic key/type order (10-25 rdlab leak)."""
     # 1. Scan public structures for any forbidden key-bearing or seed-bearing field names.
@@ -191,7 +193,8 @@ def check_not_in_key_order(
             raise SealingError("Private shuffle seed value leaked into public part files.")
 
     # 1b. Scan public items and part metadata for secrets, PII, local paths, and contamination.
-    assert_clean_export_dataset(public_items, part_doc=part_doc)
+    if not _skip_contamination:
+        assert_clean_export_dataset(public_items, part_doc=part_doc)
 
     if len(public_items) != len(sealed_rows):
         raise SealingError(
@@ -547,7 +550,12 @@ def write_sealed_dataset(
             ]
             cand_pub_check = [{"item_id": f"item_{i + 1:04d}"} for i in range(len(cand_sealed_check))]
             try:
-                check_not_in_key_order(cand_pub_check, cand_sealed_check, {})
+                check_not_in_key_order(
+                    cand_pub_check,
+                    cand_sealed_check,
+                    {},
+                    _skip_contamination=True,
+                )
                 shuffle_salt_index = salt_idx
                 pass1_list = cand_pass1
                 pass2_list = cand_pass2
@@ -757,8 +765,17 @@ def write_sealed_dataset(
     items_path.write_bytes(items_bytes)
     part_json_path.write_bytes(part_bytes)
 
+    items_sha = hashlib.sha256(items_bytes).hexdigest()
+    part_sha = hashlib.sha256(part_bytes).hexdigest()
+
     # Run canonical verify (re-render and byte-for-byte diff) immediately on freeze.
-    verify_sealed_part(public_dir, sealed_dir)
+    # Reuse the just-verified contamination pass only when the re-rendered bytes match
+    # bit-for-bit; external callers of `verify_sealed_part` always scan unconditionally.
+    verify_sealed_part(
+        public_dir,
+        sealed_dir,
+        _verified_clean_digests=(items_sha, part_sha),
+    )
 
     return SealedDatasetReceipt(
         public_dir=public_dir,
@@ -767,15 +784,20 @@ def write_sealed_dataset(
         part_json_path=part_json_path,
         keys_sealed_path=keys_sealed_path,
         sealing_meta_path=sealing_meta_path,
-        items_sha256=hashlib.sha256(items_bytes).hexdigest(),
-        part_json_sha256=hashlib.sha256(part_bytes).hexdigest(),
+        items_sha256=items_sha,
+        part_json_sha256=part_sha,
         keys_sealed_sha256=keys_sha,
         num_scenarios=len(rendered_pairs),
         num_items=len(sealed_rows),
     )
 
 
-def verify_sealed_part(public_dir: Path, sealed_dir: Path) -> None:
+def verify_sealed_part(
+    public_dir: Path,
+    sealed_dir: Path,
+    *,
+    _verified_clean_digests: tuple[str, str] | None = None,
+) -> None:
     """Canonical `verify` (re-render and diff, design section 6 item 3):
 
     Regenerates `items.jsonl` and `part.json` from `sealed_dir` and requires a
@@ -840,11 +862,17 @@ def verify_sealed_part(public_dir: Path, sealed_dir: Path) -> None:
             "Canonical verify failed: public part.json differs byte-for-byte from re-rendered sealed store."
         )
 
+    skip_dup_contamination = (
+        _verified_clean_digests is not None
+        and hashlib.sha256(expected_items_bytes).hexdigest() == _verified_clean_digests[0]
+        and hashlib.sha256(expected_part_bytes).hexdigest() == _verified_clean_digests[1]
+    )
     check_not_in_key_order(
         expected_pub_items,
         sealed_rows,
         expected_part_doc,
         private_seed_hex=seed_hex,
+        _skip_contamination=skip_dup_contamination,
     )
 
     # Validate topology, occlusion, and hearing for every scenario stored in the sealed metadata,

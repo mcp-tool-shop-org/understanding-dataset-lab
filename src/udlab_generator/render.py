@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 import contextvars
 from dataclasses import dataclass, replace
 import datetime
+from functools import lru_cache
 import hashlib
 import inspect
 import json
@@ -3566,6 +3567,99 @@ _ACTOR_TO_SEE_COULD_NOT_BETWEEN_RE = re.compile(
 )
 
 
+_CLAUSE_SPLIT_RE = re.compile(r"[;:.!?]")
+_PRE_CLAUSE_HEDGE_RE = re.compile(r"\b(?:before|had|not\s+once\s+did|without\s+ever)\b")
+_ASCII_WORD_RE = re.compile(r"[a-z]+")
+_NEG_BE_RE = re.compile(r"\b(?:was|were|is|are)\s+not\b")
+_NEVER_REACHED_RE = re.compile(r"\bnever\s+reached\b")
+_HAD_NOT_BEEN_RE = re.compile(r"\bhad\s+not\s+been\b")
+_NOBODY_RE = re.compile(r"\b(?:nobody|no\s+one)\b")
+_HAD_NOT_MOVED_RE = re.compile(r"\bhad\s+not\s+moved\b")
+_PREV_ENTERED_RE = re.compile(r"\b(?:entered|arrived\s+in)\b")
+_DB_LEVEL_RE = re.compile(r"\b\d+\s*db\b")
+
+
+@lru_cache(maxsize=4096)
+def _word_boundary_re(term_low: str) -> re.Pattern[str]:
+    return re.compile(rf"\b{re.escape(term_low)}\b")
+
+
+@lru_cache(maxsize=2048)
+def _alt_word_boundary_re(terms: tuple[str, ...]) -> re.Pattern[str]:
+    alt = "|".join(re.escape(t) for t in terms)
+    return re.compile(rf"\b(?:{alt})\b")
+
+
+@lru_cache(maxsize=1024)
+def _from_loc_prep_re(from_low: str) -> re.Pattern[str]:
+    return re.compile(rf"\b(?:from|out of|exited|left|departed)\s+{_ARTICLE_OPT_RE}{re.escape(from_low)}\b")
+
+
+@lru_cache(maxsize=1024)
+def _to_loc_prep_re(to_low: str) -> re.Pattern[str]:
+    return re.compile(
+        rf"\b(?:to|into|toward|towards|for|onto|in|at|behind|around|entered|arrived\s+in)\s+{_ARTICLE_OPT_RE}{re.escape(to_low)}(?!\s+(?:doorway|threshold)\b)\b"
+    )
+
+
+@lru_cache(maxsize=1024)
+def _dest_before_src_re(from_low: str, to_low: str) -> re.Pattern[str]:
+    return re.compile(
+        rf"\b(?:to|into|onto|in|at|entered|arrived\s+in)\s+{_ARTICLE_OPT_RE}{re.escape(to_low)}(?!\s+(?:doorway|threshold)\b)\b.*\b(?:from|out of)\s+{_ARTICLE_OPT_RE}{re.escape(from_low)}\b"
+    )
+
+
+@lru_cache(maxsize=1024)
+def _folded_heading_re(to_low: str) -> re.Pattern[str]:
+    return re.compile(rf"\bheading\b.*\b(?:to|into|onto|in|at)\s+{_ARTICLE_OPT_RE}{re.escape(to_low)}\b")
+
+
+@lru_cache(maxsize=1024)
+def _folded_arrival_re(to_low: str) -> re.Pattern[str]:
+    return re.compile(
+        rf"\b(?:(?:to|into|onto|in|at|arrived\s+in)\s+{_ARTICLE_OPT_RE}|entered\s+(?:the|a|an)\s+|entered\s+(?!from\b|out\s+of\b)){re.escape(to_low)}(?!\s+(?:doorway|threshold)\b)\b"
+    )
+
+
+@lru_cache(maxsize=256)
+def _say_quote_re(say_verbs: tuple[str, ...]) -> re.Pattern[str]:
+    alt = "|".join(re.escape(v) for v in say_verbs)
+    return re.compile(rf"\b(?:{alt})\s*[,:]\s*(?:\"\"|[\"“'‘])")
+
+
+@lru_cache(maxsize=512)
+def _move_verb_thing_re(move_verbs: tuple[str, ...], things: tuple[str, ...]) -> re.Pattern[str]:
+    move_alt = "|".join(re.escape(v) for v in move_verbs)
+    thing_alt = "|".join(re.escape(t) for t in things)
+    return re.compile(
+        rf"\b(?:{move_alt})\s+(?:[a-z]+ly\s+)?(?:(?:from|out of)\s+)?(?:(?:the|a|an|his|her|their|its)\s+)?(?:{thing_alt})\b"
+    )
+
+
+@lru_cache(maxsize=512)
+def _occluder_station_re(occluders: tuple[str, ...]) -> re.Pattern[str]:
+    occ_alt = "|".join(re.escape(o) for o in occluders)
+    dir_alt = "|".join(STATION_MOVE_DIRECTION_WORDS)
+    st_alt = "|".join(re.escape(s) for s in (CONTAINER_BAY_STATION.lower(), FAR_SIDE_ALCOVE_STATION.lower()))
+    return re.compile(rf"\b(?:{dir_alt})\s+{_ARTICLE_OPT_RE}(?:{occ_alt})\b.*\b(?:{st_alt})\b")
+
+
+@lru_cache(maxsize=512)
+def _occluder_direct_re(occ_low: str) -> re.Pattern[str]:
+    manip_alt = "|".join(re.escape(v) for v in OCCLUDER_MANIPULATION_VERBS)
+    return re.compile(
+        rf"\b(?:{manip_alt})\s+(?:[a-z]+ly\s+)?(?:(?:aside|away|back|over)\s+)?(?:(?:the|a|an|his|her|their|its|this|that)\s+)?{re.escape(occ_low)}\b"
+    )
+
+
+@lru_cache(maxsize=512)
+def _occluder_passive_re(occ_low: str) -> re.Pattern[str]:
+    manip_alt = "|".join(re.escape(v) for v in OCCLUDER_MANIPULATION_VERBS)
+    return re.compile(
+        rf"\b{re.escape(occ_low)}\s+(?:was|were|had\s+been|is|being)\s+(?:[a-z]+ly\s+)?(?:{manip_alt})\b"
+    )
+
+
 def _find_actor_subject_verb_matches(
     s_low: str,
     actor: str,
@@ -3580,10 +3674,11 @@ def _find_actor_subject_verb_matches(
     """Return all `(actor_match, verb_match)` pairs where `actor` is the grammatical subject of `verb` in its clause."""
     if not action_verbs:
         return []
-    verb_alt = "|".join(re.escape(v) for v in action_verbs)
-    actor_esc = re.escape(actor.lower())
+    verb_pat = _alt_word_boundary_re(tuple(action_verbs))
+    actor_pat = _word_boundary_re(actor.lower())
+    party_pats = tuple(_word_boundary_re(p.lower()) for p in all_parties)
     matches: list[tuple[re.Match[str], re.Match[str]]] = []
-    for m_act in re.finditer(rf"\b{actor_esc}\b", s_low):
+    for m_act in actor_pat.finditer(s_low):
         # Ignore possessive occurrences such as "From Ana's station,"
         after_actor = s_low[m_act.end() :]
         if after_actor.startswith("'s") or after_actor.startswith("’s"):
@@ -3596,10 +3691,10 @@ def _find_actor_subject_verb_matches(
         if _has_fronted_bystander_in_prefix(before_actor, actor, all_parties):
             continue
         # Reject if an earlier clause in the same simple clause before `actor` embeds a propositional attitude / hedge
-        clause_prefix = re.split(r"[;:.!?]", before_actor)[-1]
-        if re.search(r"\b(?:before|had|not\s+once\s+did|without\s+ever)\b", clause_prefix):
+        clause_prefix = _CLAUSE_SPLIT_RE.split(before_actor)[-1]
+        if _PRE_CLAUSE_HEDGE_RE.search(clause_prefix):
             continue
-        for m_verb in re.finditer(rf"\b(?:{verb_alt})\b", after_actor):
+        for m_verb in verb_pat.finditer(after_actor):
             between = after_actor[: m_verb.start()]
             verb_word = m_verb.group(0).lower()
             # Allow the bare sighting verb ("see") ONLY after the OCCLUDED_SEE_COULD_NOT_SEE prefix on an occluded see
@@ -3608,7 +3703,7 @@ def _find_actor_subject_verb_matches(
                     continue
                 if ev is not None and not (ev.kind == "see" and ev.occluded and ev.occluder):
                     continue
-                between_words = re.findall(r"[a-z]+", between.lower())
+                between_words = _ASCII_WORD_RE.findall(between.lower())
                 if any(
                     w in _NON_FACTIVE_OR_HEDGE_WORDS and w != "not"
                     for w in between_words
@@ -3620,14 +3715,11 @@ def _find_actor_subject_verb_matches(
                     and _actor_to_verb_matches_p1_phrase(between, ev, all_parties, world)
                 ):
                     continue
-                between_words = re.findall(r"[a-z]+", between.lower())
+                between_words = _ASCII_WORD_RE.findall(between.lower())
                 if any(w in _NON_FACTIVE_OR_HEDGE_WORDS for w in between_words):
                     continue
             # No other party name (or second occurrence of actor) may intervene as the closer subject before the verb
-            intervening_party = any(
-                re.search(rf"\b{re.escape(p.lower())}\b", between)
-                for p in all_parties
-            )
+            intervening_party = any(pat.search(between) is not None for pat in party_pats)
             if intervening_party:
                 continue
             if (
@@ -3659,7 +3751,7 @@ def _actor_precedes_verb_as_subject(
 ) -> bool:
     """Return True if `actor` appears as the grammatical subject immediately preceding an unnegated action verb in `s_low`."""
     if not action_verbs:
-        return bool(re.search(rf"\b{re.escape(actor.lower())}\b", s_low))
+        return _word_boundary_re(actor.lower()).search(s_low) is not None
     return bool(
         _find_actor_subject_verb_matches(
             s_low,
@@ -3701,7 +3793,7 @@ def _post_verb_core_args_end(frame_low: str, verb_end: int, ev: Event) -> int:
 
     max_rel_end = 0
     for arg in core_args:
-        m = re.search(rf"\b{re.escape(arg.lower())}\b", after_verb)
+        m = _word_boundary_re(arg.lower()).search(after_verb)
         if m is not None and m.end() > max_rel_end:
             max_rel_end = m.end()
     return verb_end + max_rel_end
@@ -3720,16 +3812,16 @@ def _adjunct_negates_event_verb_object_or_location(clause_low: str, ev: Event) -
 
     # Negated relative clause (`, which/where/who ...`):
     # 1. Refuse when it negates being at the location or identity ("was/were/is not there/in/inside/at/...", "never reached"):
-    if re.search(r"\b(?:was|were|is|are)\s+not\b", clause_low) or re.search(r"\bnever\s+reached\b", clause_low):
+    if _NEG_BE_RE.search(clause_low) or _NEVER_REACHED_RE.search(clause_low):
         return True
 
     # 2. Allow passive or other-agent clauses ("had not been moved/removed/touched/disturbed", "nobody/no one had ..."):
-    if re.search(r"\bhad\s+not\s+been\b", clause_low) or re.search(r"\b(?:nobody|no\s+one)\b", clause_low):
+    if _HAD_NOT_BEEN_RE.search(clause_low) or _NOBODY_RE.search(clause_low):
         return False
 
     # 3. Refuse when the actor is negated from doing the event:
     for g_word in kind_gerunds:
-        if re.search(rf"\b{re.escape(g_word)}\b", clause_low):
+        if _word_boundary_re(g_word).search(clause_low):
             return True
     kind_verbs = set(_ACTION_VERBS_BY_KIND.get(ev.kind, ())) | set(_BASE_VERBS_BY_KIND.get(ev.kind, frozenset()))
     if is_station_move:
@@ -3745,9 +3837,9 @@ def _adjunct_negates_event_verb_object_or_location(clause_low: str, ev: Event) -
             | set(_BASE_VERBS_BY_KIND["leave"])
         )
     for v_word in kind_verbs:
-        if v_word in ("moved", "move") and re.search(r"\bhad\s+not\s+moved\b", clause_low):
+        if v_word in ("moved", "move") and _HAD_NOT_MOVED_RE.search(clause_low):
             continue
-        if re.search(rf"\b{re.escape(v_word)}\b", clause_low):
+        if _word_boundary_re(v_word).search(clause_low):
             return True
 
     return False
@@ -3827,30 +3919,20 @@ def _ordered_from_to_positions(
     allow_dest_before_source: bool = False,
 ) -> bool:
     """Return True if `from_loc` appears in the source phrase strictly before `to_loc` in the destination phrase (or destination before explicit source on movement)."""
-    from_esc = re.escape(from_loc.lower())
-    to_esc = re.escape(to_loc.lower())
+    from_low = from_loc.lower()
+    to_low = to_loc.lower()
     if require_from_prep:
-        from_matches = list(
-            re.finditer(rf"\b(?:from|out of|exited|left|departed)\s+{_ARTICLE_OPT_RE}{from_esc}\b", s_low)
-        )
+        from_matches = list(_from_loc_prep_re(from_low).finditer(s_low))
     else:
-        from_matches = list(re.finditer(rf"\b{from_esc}\b", s_low))
+        from_matches = list(_word_boundary_re(from_low).finditer(s_low))
     if not from_matches:
         return False
 
-    to_matches = list(
-        re.finditer(
-            rf"\b(?:to|into|toward|towards|for|onto|in|at|behind|around|entered|arrived\s+in)\s+{_ARTICLE_OPT_RE}{to_esc}(?!\s+(?:doorway|threshold)\b)\b",
-            s_low,
-        )
-    )
+    to_matches = list(_to_loc_prep_re(to_low).finditer(s_low))
     if not to_matches:
         return False
 
-    if allow_dest_before_source and re.search(
-        rf"\b(?:to|into|onto|in|at|entered|arrived\s+in)\s+{_ARTICLE_OPT_RE}{to_esc}(?!\s+(?:doorway|threshold)\b)\b.*\b(?:from|out of)\s+{_ARTICLE_OPT_RE}{from_esc}\b",
-        s_low,
-    ):
+    if allow_dest_before_source and _dest_before_src_re(from_low, to_low).search(s_low):
         return True
 
     for fm in from_matches:
@@ -3904,16 +3986,13 @@ def _sentence_has_folded_from_and_arrival(
     to_loc: str,
 ) -> bool:
     """Return True if `s_low` explicitly names both source (`from/out of/exited/left/departed <from_loc>`) and arrival at `<to_loc>` (`to/into/onto/in/at/entered/arrived in <to_loc>`, excluding `toward(s)`, `heading`, or `<to_loc> doorway/threshold`)."""
-    from_esc = re.escape(from_loc.lower())
-    to_esc = re.escape(to_loc.lower())
-    if not re.search(rf"\b(?:from|out of|exited|left|departed)\s+{_ARTICLE_OPT_RE}{from_esc}\b", s_low):
+    from_low = from_loc.lower()
+    to_low = to_loc.lower()
+    if not _from_loc_prep_re(from_low).search(s_low):
         return False
-    if re.search(rf"\bheading\b.*\b(?:to|into|onto|in|at)\s+{_ARTICLE_OPT_RE}{to_esc}\b", s_low):
+    if _folded_heading_re(to_low).search(s_low):
         return False
-    if not re.search(
-        rf"\b(?:(?:to|into|onto|in|at|arrived\s+in)\s+{_ARTICLE_OPT_RE}|entered\s+(?:the|a|an)\s+|entered\s+(?!from\b|out\s+of\b)){to_esc}(?!\s+(?:doorway|threshold)\b)\b",
-        s_low,
-    ):
+    if not _folded_arrival_re(to_low).search(s_low):
         return False
     return _ordered_from_to_positions(
         s_low,
@@ -3950,7 +4029,7 @@ def _sentence_is_arrival_half_of_leave_enter(
         return False
     if prev_sentence is not None:
         prev_low = prev_sentence.lower()
-        if re.search(r"\b(?:entered|arrived\s+in)\b", prev_low):
+        if _PREV_ENTERED_RE.search(prev_low):
             return False
     return True
 
@@ -3967,10 +4046,9 @@ def _sentence_states_non_arrival_action(
     named elsewhere in an arrival sentence (`stepped into <room> past the <occluder>`) does not count.
     Such a sentence is never an `enter` sentence, whoever its subject is, so an `enter` event can never
     consume it."""
-    if re.search(r"\b\d+\s*db\b", s_low):
+    if _DB_LEVEL_RE.search(s_low):
         return True
-    say_verb_alt = "|".join(re.escape(v) for v in _ACTION_VERBS_BY_KIND["say"])
-    if re.search(rf"\b(?:{say_verb_alt})\s*[,:]\s*(?:\"\"|[\"“'‘])", s_low):
+    if _say_quote_re(tuple(_ACTION_VERBS_BY_KIND["say"])).search(s_low):
         return True
     named_things: set[str] = {CONTAINER_BAY_STATION.lower(), FAR_SIDE_ALCOVE_STATION.lower()}
     if world is not None:
@@ -3981,23 +4059,15 @@ def _sentence_states_non_arrival_action(
         dom = next((d for d in DOMAINS if d.name == world.domain_name), None)
         if dom is not None:
             named_things.update(x.lower() for x in (dom.note_item, dom.side_mechanism))
-    move_verb_alt = "|".join(re.escape(v) for v in _ACTION_VERBS_BY_KIND["move"])
-    thing_alt = "|".join(re.escape(t) for t in sorted(named_things, key=len, reverse=True))
+    sorted_things = tuple(sorted(named_things, key=len, reverse=True))
     # Card ue (C): an optional `-ly` adverb may sit between the move verb and its object (`moved quickly the <thing>`).
     move_verb_applied_to_thing = bool(
-        re.search(
-            rf"\b(?:{move_verb_alt})\s+(?:[a-z]+ly\s+)?(?:(?:from|out of)\s+)?(?:(?:the|a|an|his|her|their|its)\s+)?(?:{thing_alt})\b",
-            s_low,
-        )
+        _move_verb_thing_re(tuple(_ACTION_VERBS_BY_KIND["move"]), sorted_things).search(s_low)
     )
     # Card ue: the station-change form (`stepped behind/around the <occluder> to the <station>`) is a move, not an arrival.
     if world is not None and not move_verb_applied_to_thing:
-        occluder_alt = "|".join(re.escape(o.lower()) for o in world.occluders_by_room.values())
-        direction_alt = "|".join(STATION_MOVE_DIRECTION_WORDS)
-        station_alt = "|".join(re.escape(s) for s in (CONTAINER_BAY_STATION.lower(), FAR_SIDE_ALCOVE_STATION.lower()))
-        if occluder_alt and re.search(
-            rf"\b(?:{direction_alt})\s+{_ARTICLE_OPT_RE}(?:{occluder_alt})\b.*\b(?:{station_alt})\b", s_low
-        ):
+        occluders = tuple(o.lower() for o in world.occluders_by_room.values())
+        if occluders and _occluder_station_re(occluders).search(s_low):
             move_verb_applied_to_thing = True
     move_and_station_verbs = tuple(
         dict.fromkeys(_ACTION_VERBS_BY_KIND["move"] + STATION_CHANGE_PERSON_VERBS)
@@ -4020,23 +4090,10 @@ def _occluder_is_direct_object_of_move_verb(s_low: str, occluder: str) -> bool:
     """Card ue + station-projection: True if `s_low` applies any manipulation verb in
     `OCCLUDER_MANIPULATION_VERBS` to the occluder itself (`moved/pushed/rolled/... [quickly] the <occluder>`),
     even if the sentence also names the right stations."""
-    manip_verb_alt = "|".join(re.escape(v) for v in OCCLUDER_MANIPULATION_VERBS)
-    occ_esc = re.escape(occluder.lower())
-    if (
-        re.search(
-            rf"\b(?:{manip_verb_alt})\s+(?:[a-z]+ly\s+)?(?:(?:aside|away|back|over)\s+)?(?:(?:the|a|an|his|her|their|its|this|that)\s+)?{occ_esc}\b",
-            s_low,
-        )
-        is not None
-    ):
+    occ_low = occluder.lower()
+    if _occluder_direct_re(occ_low).search(s_low) is not None:
         return True
-    if (
-        re.search(
-            rf"\b{occ_esc}\s+(?:was|were|had\s+been|is|being)\s+(?:[a-z]+ly\s+)?(?:{manip_verb_alt})\b",
-            s_low,
-        )
-        is not None
-    ):
+    if _occluder_passive_re(occ_low).search(s_low) is not None:
         return True
     return False
 

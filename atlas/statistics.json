@@ -85,7 +85,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "scripts",
-      "qualifyingSourceCommits": 2,
+      "qualifyingSourceCommits": 3,
       "rebaseline": null
     },
     {
@@ -101,7 +101,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "site",
-      "qualifyingSourceCommits": 1,
+      "qualifyingSourceCommits": 2,
       "rebaseline": null
     },
     {
@@ -116,12 +116,12 @@
           "fuzz"
         ]
       },
-      "cohesion": 0.587686,
+      "cohesion": 0.634923,
       "cohesionDropped": false,
       "confidence": "full",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 50,
+      "qualifyingSourceCommits": 51,
       "rebaseline": null
     },
     {
@@ -139,7 +139,7 @@
       "confidence": "full",
       "highWater": null,
       "name": "tests",
-      "qualifyingSourceCommits": 52,
+      "qualifyingSourceCommits": 54,
       "rebaseline": null
     }
   ],
@@ -212,43 +212,43 @@
         "path": "LICENSE"
       },
       {
-        "commits": 1,
-        "lines": 110,
+        "commits": 2,
+        "lines": 112,
         "path": "README.es.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.fr.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.hi.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.it.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.ja.md"
       },
       {
-        "commits": 6,
-        "lines": 139,
+        "commits": 7,
+        "lines": 141,
         "path": "README.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.pt-BR.md"
       },
       {
-        "commits": 1,
-        "lines": 96,
+        "commits": 2,
+        "lines": 98,
         "path": "README.zh.md"
       },
       {
@@ -267,8 +267,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 11,
-        "lines": 282,
+        "commits": 13,
+        "lines": 301,
         "path": "atlas/README.md"
       },
       {
@@ -277,18 +277,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 11,
-        "lines": 1062,
+        "commits": 13,
+        "lines": 1109,
         "path": "atlas/page.json"
       },
       {
-        "commits": 11,
-        "lines": 2360,
+        "commits": 13,
+        "lines": 2560,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 11,
-        "lines": 19388,
+        "commits": 13,
+        "lines": 21317,
         "path": "atlas/structure.json"
       },
       {
@@ -317,13 +317,13 @@
         "path": "scripts/colab/README.md"
       },
       {
-        "commits": 4,
-        "lines": 1245,
+        "commits": 5,
+        "lines": 1255,
         "path": "scripts/colab/launch.sh"
       },
       {
-        "commits": 3,
-        "lines": 2393,
+        "commits": 4,
+        "lines": 2395,
         "path": "scripts/colab/vm_udlab.py"
       },
       {
@@ -357,8 +357,8 @@
         "path": "site/src/content.config.ts"
       },
       {
-        "commits": 2,
-        "lines": 70,
+        "commits": 3,
+        "lines": 74,
         "path": "site/src/content/docs/handbook/getting-started.md"
       },
       {
@@ -392,8 +392,8 @@
         "path": "site/src/pages/index.astro"
       },
       {
-        "commits": 2,
-        "lines": 96,
+        "commits": 3,
+        "lines": 100,
         "path": "site/src/site-config.ts"
       },
       {
@@ -452,8 +452,8 @@
         "path": "src/udlab_generator/py.typed"
       },
       {
-        "commits": 41,
-        "lines": 16677,
+        "commits": 42,
+        "lines": 16884,
         "path": "src/udlab_generator/render.py"
       },
       {
@@ -467,8 +467,8 @@
         "path": "src/udlab_generator/scanner.py"
       },
       {
-        "commits": 22,
-        "lines": 1883,
+        "commits": 23,
+        "lines": 1923,
         "path": "src/udlab_generator/sealing.py"
       },
       {
@@ -477,8 +477,8 @@
         "path": "src/udlab_generator/shape_templates.py"
       },
       {
-        "commits": 6,
-        "lines": 4292,
+        "commits": 7,
+        "lines": 4349,
         "path": "src/udlab_generator/stage5_pipeline.py"
       },
       {
@@ -647,6 +647,16 @@
         "path": "tests/test_wave_g24_stage5_dry_cap.py"
       },
       {
+        "commits": 1,
+        "lines": 69,
+        "path": "tests/test_wave_g34_colab_and_quickstart.py"
+      },
+      {
+        "commits": 1,
+        "lines": 96,
+        "path": "tests/test_wave_g38_perf.py"
+      },
+      {
         "commits": 3,
         "lines": 191,
         "path": "uv.lock"
@@ -662,9 +672,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2027-01-02T14:49:13.489Z",
+  "generatedAt": "2027-01-02T16:50:14.391Z",
   "generatedFrom": {
-    "commit": "aacbef3e67332551c46acb027538d0b544f0c3cf"
+    "commit": "0440599cbcca6bdd0b612a8e6b27f795bc1e2ea2"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -678,43 +688,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 9,
-      "shared": 9,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 9,
-      "shared": 9,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 9,
-      "shared": 9,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
@@ -727,16 +737,16 @@
     {
       "a": "src/udlab_generator/__init__.py",
       "b": "src/udlab_generator/render.py",
-      "either": 41,
+      "either": 42,
       "shared": 27,
-      "strength": 0.658537
+      "strength": 0.642857
     },
     {
       "a": "src/udlab_generator/__init__.py",
       "b": "src/udlab_generator/sealing.py",
-      "either": 32,
+      "either": 33,
       "shared": 17,
-      "strength": 0.53125
+      "strength": 0.515152
     },
     {
       "a": "src/udlab_generator/__init__.py",
@@ -748,9 +758,9 @@
     {
       "a": "src/udlab_generator/cli.py",
       "b": "src/udlab_generator/sealing.py",
-      "either": 28,
+      "either": 29,
       "shared": 15,
-      "strength": 0.535714
+      "strength": 0.517241
     },
     {
       "a": "src/udlab_generator/keys.py",
@@ -761,24 +771,31 @@
     },
     {
       "a": "src/udlab_generator/render.py",
-      "b": "tests/test_generator.py",
+      "b": "src/udlab_generator/sealing.py",
       "either": 42,
+      "shared": 21,
+      "strength": 0.5
+    },
+    {
+      "a": "src/udlab_generator/render.py",
+      "b": "tests/test_generator.py",
+      "either": 43,
       "shared": 32,
-      "strength": 0.761905
+      "strength": 0.744186
     },
     {
       "a": "src/udlab_generator/stage5_pipeline.py",
       "b": "tests/fixtures/stage5/stage5_run_record_mock.json",
-      "either": 9,
+      "either": 10,
       "shared": 5,
-      "strength": 0.555556
+      "strength": 0.5
     },
     {
       "a": "src/udlab_generator/stage5_pipeline.py",
       "b": "tests/test_stage5_pipeline.py",
-      "either": 7,
+      "either": 8,
       "shared": 5,
-      "strength": 0.714286
+      "strength": 0.625
     },
     {
       "a": "tests/fixtures/stage5/stage5_run_record_mock.json",
@@ -789,7 +806,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 25.75,
+    "appliedChangesetLimit": 26,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -798,16 +815,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2027-01-02T09:34:35-05:00",
-    "inScopeFiles": 103,
+    "headDate": "2027-01-02T11:16:37-05:00",
+    "inScopeFiles": 104,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 63,
+    "qualifyingCommits": 65,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-06T14:34:35.000Z",
+    "since": "2026-07-06T16:16:37.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
