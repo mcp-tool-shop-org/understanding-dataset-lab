@@ -629,6 +629,11 @@ def run_stage5_dry(
     """Execute `--stage5 --dry`: build worlds and the Stage 5 plan, compute upper-bound call counts and over-cap count without constructing a writer."""
     if max_retries < 0:
         raise ValueError(f"max_retries must be >= 0, got {max_retries}.")
+    if max_num_ctx > DEFAULT_WRITER_MAX_NUM_CTX:
+        raise MaxNumCtxRefusalError(
+            f"REFUSED (MAX_NUM_CTX_CAP): max_num_ctx={max_num_ctx} exceeds the hard VRAM ceiling limit "
+            f"{DEFAULT_WRITER_MAX_NUM_CTX}."
+        )
     if stage5_plan_seed is not None:
         plan_seed = int(stage5_plan_seed)
         plan_seed_source = "flag"

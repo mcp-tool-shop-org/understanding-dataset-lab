@@ -1,16 +1,16 @@
 # understanding-dataset-lab: how it works
 
-Mapped at 2027-01-02 from commit 347c2b2 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 051bec2 by Atlas 1.28.0.
 
 ## What this is
 
 understanding-dataset-lab (a prototype) plans multi-party scenes in code, puts them into prose with a local writer model, checks every rendering against the plan, and seals the code-made answer keys with a private seed. (written by a person)
 
-8 parts, mostly Python (29 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.
+8 parts, mostly Python (30 files), CSS (2), TypeScript (2), shell (2), Astro (1) and JavaScript (1). Work enters through 5 doors; the busiest is ci, which reaches 5 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run udlab-gen.
 
-## What changed since 2027-01-02 (d280df1)
+## What changed since 2027-01-02 (347c2b2)
 
-Nothing structural changed since 2027-01-02; 4 files changed content.
+Nothing structural changed since 2027-01-02; 1 file added and 2 changed content.
 
 ## What comes in
 
@@ -48,9 +48,17 @@ ci writes nothing this map can see.
 
 ## What tends to change together
 
-No two source files changed together often enough to name.
+- **src/udlab_generator/render.py** and **tests/test_generator.py** changed together in 32 of 42 commits, and the tests part imports the src part.
+- **src/udlab_generator/__init__.py** and **src/udlab_generator/render.py** changed together in 27 of 41 commits, inside the src part.
+- **src/udlab_generator/keys.py** and **src/udlab_generator/world.py** changed together in 6 of 10 commits, inside the src part.
+- **src/udlab_generator/__init__.py** and **src/udlab_generator/cli.py** changed together in 18 of 32 commits, inside the src part.
+- **src/udlab_generator/__init__.py** and **tests/test_generator.py** changed together in 22 of 40 commits, and the tests part imports the src part.
 
-Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits.
+1 file changed together with its own test, as expected.
+
+Confidence is low: fewer than 25 source files reach 10 revisions in the window.
+
+Window: 180 days; a pair counts from 3 shared commits, since 5 source files reach 10 revisions; the floor rises to 10 when 25 do.
 
 ## What no test touches
 
@@ -87,6 +95,6 @@ Beside the path, src/udlab_generator/cli.py also calls src/udlab_generator/stage
 - 7 reads use paths built at run time and are not named here.
 - 26 writes and 61 reads go to a path their caller passes, not to this repository.
 - 5 reads go to the directory the command is run in, not to this repository.
-- Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions.
+- Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
 Regenerate with `npx --yes @dogfood-lab/atlas map`.
